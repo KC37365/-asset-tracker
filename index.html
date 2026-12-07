@@ -81,6 +81,23 @@ function useGPS(){
 }
 async function saveAsset(){
   const get = id => document.getElementById(id).value;
+  
+      const category = get('category');
+  const vin = (get('vin')||'').trim().toUpperCase();
+  const serial = (get('serial_no')||'').trim().toUpperCase();
+
+  if(category==='Vehicle'){
+    if(!vin) return alert('VIN No is required for Vehicle');
+    if(vin.length!==17) return alert('VIN must be 17 characters');
+    if(/[IOQ]/.test(vin)) return alert('VIN cannot contain I, O or Q');
+  }
+  if(category==='Electronics'){
+    if(!serial) return alert('Serial No is required for Electronics');
+  }
+
+  const {data: existing} = await supabaseClient.from('assets').select('vin,serial_no');
+  if(vin && existing && existing.some(a=>a.vin===vin)) return alert('This VIN already exists');
+  if(serial && existing && existing.some(a=>a.serial_no===serial)) return alert('This Serial No already exists');                                        
   const {error} = await supabaseClient.from('assets').insert([{
     name:get('name'), category:get('category'), value: Number(get('value')||0),
     vin:get('vin'), engine_no:get('engine_no'), registration_no:get('registration_no'), permit_no:get('permit_no'),
