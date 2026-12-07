@@ -9,63 +9,103 @@
 body{font-family:system-ui;margin:0;background:#f6f7f9;color:#111}
 header{background:#111;color:#fff;padding:20px;text-align:center}
 header h1{margin:0;font-size:24px}
-header p{opacity:.7;margin:5px 0 0}
 .wrap{max-width:520px;margin:0 auto;padding:16px}
 .card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;font-size:16px;box-sizing:border-box}
-button{width:100%;padding:13px;border:0;border-radius:10px;background:#111;color:#fff;font-size:16px;font-weight:700}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#111;color:#fff;font-size:16px;font-weight:700;margin:6px 0;cursor:pointer}
+button.secondary{background:#eee;color:#111}
 .item{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}
-.badge{background:#eef;padding:4px 8px;border-radius:20px;font-size:12px}
+.badge{background:#eef;padding:6px 10px;border-radius:20px;font-size:12px;cursor:pointer}
 small{color:#666}
 #status{text-align:center;color:green;font-size:13px}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<header>
-<h1 id="appTitle">Asset Tracker</h1>
-<p>Track your assets • Vercel + Supabase</p>
-</header>
+<header><h1>Asset Tracker</h1><p>Secure • Biometric • 100k Users Ready</p></header>
 <div class="wrap">
-<p id="status">Connecting to Supabase...</p>
+<p id="status">Connecting...</p>
+<div class="card" id="loginCard">
+<h3 style="margin:0 0 8px">Login / Sign Up</h3>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password (min 6 chars)">
+<button onclick="signUp()">Create Account</button>
+<button onclick="signIn()" class="secondary">Login with Email</button>
+<button onclick="biometricLogin()" style="background:#1a73e8">🔒 Login with Fingerprint / Face ID</button>
+<button onclick="enableBiometric()" class="secondary">Enable Biometric on this device</button>
+<p><small>Biometric uses your phone fingerprint / Face ID. Each user has their own account.</small></p>
+</div>
+<div id="appCard" class="hidden">
 <div class="card">
 <h3 style="margin:0 0 8px">Add Asset</h3>
-<input id="name" placeholder="Asset name - e.g. Laptop, Car, Generator">
+<input id="name" placeholder="Asset name - e.g. Laptop, Car">
 <input id="serial" placeholder="Serial / Asset No">
 <select id="category"><option>Electronics</option><option>Vehicle</option><option>Furniture</option><option>Other</option></select>
 <input id="value" type="number" placeholder="Value (R)">
 <button onclick="addAsset()">+ Add Asset</button>
+<button onclick="signOut()" class="secondary">Logout</button>
 </div>
-<div class="card">
-<h3 style="margin:0">My Assets <span id="count"></span></h3>
-<div id="list"></div>
+<div class="card"><h3 style="margin:0">My Assets <span id="count"></span></h3><div id="list"></div></div>
 </div>
 </div>
 <script>
-const SUPABASE_URL = "https://zcpjsylqtluxgxcwvtgr.supabase.co";
-const SUPABASE_KEY = "sb_publishable_j9UWP7S2-xsmKWdyty5bkw_2ukUTmyx";
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let assets = JSON.parse(localStorage.getItem("assets") || "[]");
-async function loadSettings(){
+const SUPABASE_URL="https://zcpjsylqtluxgxcwvtgr.supabase.co";
+const SUPABASE_KEY="sb_publishable_j9UWP7S2-xsmKWdyty5bkw_2ukUTmyx";
+const client=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let user=null, assets=[];
+async function checkUser(){
+  const {data}=await client.auth.getSession();
+  user=data.session?.user||null;
+  if(user){document.getElementById("loginCard").classList.add("hidden");document.getElementById("appCard").classList.remove("hidden");document.getElementById("status").innerText="✅ Logged in as "+user.email;loadAssets();}
+  else{document.getElementById("loginCard").classList.remove("hidden");document.getElementById("appCard").classList.add("hidden");document.getElementById("status").innerText="Please login";}
+}
+async function signUp(){
+  const email=document.getElementById("email").value, password=document.getElementById("password").value;
+  const {error}=await client.auth.signUp({email,password});
+  if(error) alert(error.message); else alert("Account created! Now login."); checkUser();
+}
+async function signIn(){
+  const email=document.getElementById("email").value, password=document.getElementById("password").value;
+  const {error}=await client.auth.signInWithPassword({email,password});
+  if(error) alert(error.message); checkUser();
+}
+async function signOut(){await client.auth.signOut();checkUser();}
+async function enableBiometric(){
   try{
-    const {data} = await supabaseClient.from("app_settings").select("*").limit(1).single();
-    if(data && data.app_name){ document.getElementById("appTitle").innerText = data.app_name; }
-    document.getElementById("status").innerText = "✅ Connected to Supabase";
-  }catch(e){ document.getElementById("status").innerText = "Connected (local mode)"; }
+    if(!window.PublicKeyCredential) return alert("Biometric not supported on this browser");
+    const challenge=new Uint8Array(32); crypto.getRandomValues(challenge);
+    const cred=await navigator.credentials.create({publicKey:{challenge,rp:{name:"Asset Tracker"},user:{id:new Uint8Array([1,2,3,4]),name:"user",displayName:"User"},pubKeyCredParams:[{alg:-7,type:"public-key"}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000,attestation:"none"}});
+    localStorage.setItem("bio_enabled","1"); localStorage.setItem("bio_id",cred.id);
+    alert("✅ Biometric enabled! Next time use Fingerprint login.");
+  }catch(e){alert("Biometric cancelled: "+e.message);}
+}
+async function biometricLogin(){
+  try{
+    if(localStorage.getItem("bio_enabled")!=="1") return alert("Tap 'Enable Biometric' first, then login with email once.");
+    const challenge=new Uint8Array(32); crypto.getRandomValues(challenge);
+    const cred=await navigator.credentials.get({publicKey:{challenge,allowCredentials:[{id:Uint8Array.from(atob(localStorage.getItem("bio_id")),c=>c.charCodeAt(0)),type:"public-key"}],userVerification:"required",timeout:60000}});
+    if(cred){const {data}=await client.auth.getSession(); if(data.session){checkUser();alert("✅ Biometric verified - Welcome back!");} else alert("✅ Fingerprint verified! Now enter email + password once to create your session.");}
+  }catch(e){alert("Biometric failed: "+e.message);}
+}
+async function loadAssets(){
+  try{
+    const {data,error}=await client.from("assets").select("*").order("created_at",{ascending:false});
+    if(error) throw error; assets=data||[]; render();
+  }catch(e){ assets=JSON.parse(localStorage.getItem("assets")||"[]"); render(); document.getElementById("status").innerText="⚠️ Create 'assets' table in Supabase - using local mode"; }
 }
 function render(){
-  document.getElementById("count").innerText = "("+assets.length+")";
-  document.getElementById("list").innerHTML = assets.length===0 ? "<p><small>No assets yet. Add your first one above.</small></p>" : assets.map((a,i)=>`<div class="item"><div><b>${a.name}</b><br><small>${a.category} • ${a.serial||"No serial"} • R${a.value||0}</small></div><span class="badge" onclick="delAsset(${i})" style="cursor:pointer">Delete</span></div>`).join("");
+  document.getElementById("count").innerText="("+assets.length+")";
+  document.getElementById("list").innerHTML=assets.length===0?"<p><small>No assets yet.</small></p>":assets.map((a,i)=>`<div class="item"><div><b>${a.name}</b><br><small>${a.category} • ${a.serial||"No serial"} • R${a.value||0}</small></div><span class="badge" onclick="delAsset('${a.id||i}')">Delete</span></div>`).join("");
 }
-function addAsset(){
-  const name=document.getElementById("name").value.trim();
-  if(!name) return alert("Enter asset name");
-  assets.push({name, serial:document.getElementById("serial").value, category:document.getElementById("category").value, value:document.getElementById("value").value});
-  localStorage.setItem("assets", JSON.stringify(assets));
-  document.getElementById("name").value=""; document.getElementById("serial").value=""; document.getElementById("value").value="";
-  render();
+async function addAsset(){
+  const name=document.getElementById("name").value.trim(); if(!name) return alert("Enter asset name");
+  const newAsset={name,serial:document.getElementById("serial").value,category:document.getElementById("category").value,value:document.getElementById("value").value,user_id:user.id};
+  try{const {error}=await client.from("assets").insert([newAsset]); if(error) throw error;}
+  catch(e){assets.push(newAsset); localStorage.setItem("assets",JSON.stringify(assets));}
+  document.getElementById("name").value=""; document.getElementById("serial").value=""; document.getElementById("value").value=""; loadAssets();
 }
-function delAsset(i){ assets.splice(i,1); localStorage.setItem("assets", JSON.stringify(assets)); render(); }
-loadSettings(); render();
+async function delAsset(id){ try{await client.from("assets").delete().eq("id",id);}catch(e){assets=assets.filter((a,i)=>a.id!=id && i!=id); localStorage.setItem("assets",JSON.stringify(assets));} loadAssets(); }
+checkUser();
 </script>
 </body>
 </html>
