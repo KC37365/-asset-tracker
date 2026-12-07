@@ -99,7 +99,7 @@ function render(){
 }
 async function addAsset(){
   const name=document.getElementById("name").value.trim(); if(!name) return alert("Enter asset name");
-  const newAsset={name,serial:document.getElementById("serial").value,category:document.getElementById("category").value,value:document.getElementById("value").value,user_id:user.id};
+  const newAsset={name,plate_or_tag:document.getElementById("serial").value,type:document.getElementById("category").value,value:parseFloat(document.getElementById("value").value)||0,user_id:user.id};
   try{const {error}=await client.from("assets").insert([newAsset]); if(error) throw error;}
   catch(e){assets.push(newAsset); localStorage.setItem("assets",JSON.stringify(assets));}
   document.getElementById("name").value=""; document.getElementById("serial").value=""; document.getElementById("value").value=""; loadAssets();
