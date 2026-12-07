@@ -6,106 +6,111 @@
 <title>Asset Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:system-ui;margin:0;background:#f6f7f9;color:#111}
-header{background:#111;color:#fff;padding:20px;text-align:center}
+body{font-family:system-ui;margin:0;background:#f2f2f2}
+header{background:#111;color:#fff;padding:16px}
 header h1{margin:0;font-size:24px}
 .wrap{max-width:520px;margin:0 auto;padding:16px}
-.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;font-size:16px;box-sizing:border-box}
-button{width:100%;padding:13px;border:0;border-radius:10px;background:#111;color:#fff;font-size:16px;font-weight:700;margin:6px 0;cursor:pointer}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:16px}
+input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;box-sizing:border-box}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:700;margin-top:8px}
 button.secondary{background:#eee;color:#111}
-.item{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}
-.badge{background:#eef;padding:6px 10px;border-radius:20px;font-size:12px;cursor:pointer}
+.item{display:flex;justify-content:space-between;gap:10px;background:#fff;padding:12px;border-radius:12px;margin-bottom:8px}
+.badge{background:#eef;padding:6px 10px;border-radius:20px;font-size:12px}
 small{color:#666}
-#status{text-align:center;color:green;font-size:13px}
 .hidden{display:none}
 </style>
 </head>
 <body>
-<header><h1>Asset Tracker</h1><p>Secure • Biometric • 100k Users Ready</p></header>
+<header><h1>Asset Tracker</h1><small>Total Value: R <span id="total">0</span></small></header>
 <div class="wrap">
-<p id="status">Connecting...</p>
-<div class="card" id="loginCard">
-<h3 style="margin:0 0 8px">Login / Sign Up</h3>
-<input id="email" type="email" placeholder="Email">
-<input id="password" type="password" placeholder="Password (min 6 chars)">
-<button onclick="signUp()">Create Account</button>
-<button onclick="signIn()" class="secondary">Login with Email</button>
-<button onclick="biometricLogin()" style="background:#1a73e8">🔒 Login with Fingerprint / Face ID</button>
-<button onclick="enableBiometric()" class="secondary">Enable Biometric on this device</button>
-<p><small>Biometric uses your phone fingerprint / Face ID. Each user has their own account.</small></p>
-</div>
-<div id="appCard" class="hidden">
 <div class="card">
-<h3 style="margin:0 0 8px">Add Asset</h3>
-<input id="name" placeholder="Asset name - e.g. Laptop, Car">
-<input id="serial" placeholder="Serial / Asset No">
-<select id="category"><option>Electronics</option><option>Vehicle</option><option>Furniture</option><option>Other</option></select>
+<h3>+ Add Asset</h3>
+<input id="name" placeholder="Name e.g. BMW / House / School">
+<select id="category" onchange="showFields()">
+<option>Vehicle</option><option>Taxi</option><option>Property</option><option>Farm</option><option>School</option><option>Office</option><option>Electronics</option><option>Livestock</option><option>Other</option>
+</select>
 <input id="value" type="number" placeholder="Value (R)">
-<button onclick="addAsset()">+ Add Asset</button>
-<button onclick="signOut()" class="secondary">Logout</button>
+
+<div id="vehicleFields">
+<input id="vin" placeholder="VIN">
+<input id="engine_no" placeholder="Engine No.">
+<input id="registration_no" placeholder="Registration No.">
+<input id="permit_no" placeholder="Taxi Permit No. (Taxi only)">
 </div>
-<div class="card"><h3 style="margin:0">My Assets <span id="count"></span></h3><div id="list"></div></div>
+
+<div id="electronicFields" class="hidden">
+<input id="serial_no" placeholder="Serial No.">
 </div>
+
+<div id="buildingFields" class="hidden">
+<input id="house_no" placeholder="House No.">
+<input id="building_name" placeholder="Building Name">
+<input id="office_no" placeholder="Office No. (Office only)">
+<input id="school_code" placeholder="School Code (School only)">
 </div>
+
+<input id="description" placeholder="Description / Notes">
+<button class="secondary" onclick="useGPS()">📍 Use My GPS Location - Live Tracing</button>
+<small id="gpsText">GPS not captured yet</small>
+<input id="latitude" type="hidden"><input id="longitude" type="hidden"><input id="gps_address" type="hidden">
+<button onclick="saveAsset()">Save Asset</button>
+</div>
+
+<h3>My Assets</h3>
+<div id="list"></div>
+</div>
+
 <script>
-const SUPABASE_URL="https://zcpjsylqtluxgxcwvtgr.supabase.co";
-const SUPABASE_KEY="sb_publishable_j9UWP7S2-xsmKWdyty5bkw_2ukUTmyx";
-const client=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user=null, assets=[];
-async function checkUser(){
-  const {data}=await client.auth.getSession();
-  user=data.session?.user||null;
-  if(user){document.getElementById("loginCard").classList.add("hidden");document.getElementById("appCard").classList.remove("hidden");document.getElementById("status").innerText="✅ Logged in as "+user.email;loadAssets();}
-  else{document.getElementById("loginCard").classList.remove("hidden");document.getElementById("appCard").classList.add("hidden");document.getElementById("status").innerText="Please login";}
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function showFields(){
+  const c = document.getElementById('category').value;
+  document.getElementById('vehicleFields').classList.toggle('hidden', !['Vehicle','Taxi'].includes(c));
+  document.getElementById('electronicFields').classList.toggle('hidden', c!=='Electronics');
+  document.getElementById('buildingFields').classList.toggle('hidden', !['Property','Farm','School','Office'].includes(c));
 }
-async function signUp(){
-  const email=document.getElementById("email").value, password=document.getElementById("password").value;
-  const {error}=await client.auth.signUp({email,password});
-  if(error) alert(error.message); else alert("Account created! Now login."); checkUser();
+function useGPS(){
+  navigator.geolocation.getCurrentPosition(pos=>{
+    document.getElementById('latitude').value = pos.coords.latitude;
+    document.getElementById('longitude').value = pos.coords.longitude;
+    document.getElementById('gps_address').value = pos.coords.latitude+', '+pos.coords.longitude;
+    document.getElementById('gpsText').innerText = 'GPS: '+pos.coords.latitude+', '+pos.coords.longitude;
+  },()=>alert('Allow Location permission'));
 }
-async function signIn(){
-  const email=document.getElementById("email").value, password=document.getElementById("password").value;
-  const {error}=await client.auth.signInWithPassword({email,password});
-  if(error) alert(error.message); checkUser();
-}
-async function signOut(){await client.auth.signOut();checkUser();}
-async function enableBiometric(){
-  try{
-    if(!window.PublicKeyCredential) return alert("Biometric not supported on this browser");
-    const challenge=new Uint8Array(32); crypto.getRandomValues(challenge);
-    const cred=await navigator.credentials.create({publicKey:{challenge,rp:{name:"Asset Tracker"},user:{id:new Uint8Array([1,2,3,4]),name:"user",displayName:"User"},pubKeyCredParams:[{alg:-7,type:"public-key"}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000,attestation:"none"}});
-    localStorage.setItem("bio_enabled","1"); localStorage.setItem("bio_id",cred.id);
-    alert("✅ Biometric enabled! Next time use Fingerprint login.");
-  }catch(e){alert("Biometric cancelled: "+e.message);}
-}
-async function biometricLogin(){
-  try{
-    if(localStorage.getItem("bio_enabled")!=="1") return alert("Tap 'Enable Biometric' first, then login with email once.");
-    const challenge=new Uint8Array(32); crypto.getRandomValues(challenge);
-    const cred=await navigator.credentials.get({publicKey:{challenge,allowCredentials:[{id:Uint8Array.from(atob(localStorage.getItem("bio_id")),c=>c.charCodeAt(0)),type:"public-key"}],userVerification:"required",timeout:60000}});
-    if(cred){const {data}=await client.auth.getSession(); if(data.session){checkUser();alert("✅ Biometric verified - Welcome back!");} else alert("✅ Fingerprint verified! Now enter email + password once to create your session.");}
-  }catch(e){alert("Biometric failed: "+e.message);}
+async function saveAsset(){
+  const get = id => document.getElementById(id).value;
+  const {error} = await supabaseClient.from('assets').insert([{
+    name:get('name'), category:get('category'), value: Number(get('value')||0),
+    vin:get('vin'), engine_no:get('engine_no'), registration_no:get('registration_no'), permit_no:get('permit_no'),
+    serial_no:get('serial_no'), house_no:get('house_no'), building_name:get('building_name'),
+    office_no:get('office_no'), school_code:get('school_code'),
+    latitude: get('latitude')?Number(get('latitude')):null, longitude: get('longitude')?Number(get('longitude')):null,
+    gps_address:get('gps_address'), description:get('description')
+  }]);
+  if(error) alert(error.message); else { alert('Saved!'); loadAssets(); }
 }
 async function loadAssets(){
-  try{
-    const {data,error}=await client.from("assets").select("*").order("created_at",{ascending:false});
-    if(error) throw error; assets=data||[]; render();
-  }catch(e){ assets=JSON.parse(localStorage.getItem("assets")||"[]"); render(); document.getElementById("status").innerText="⚠️ Create 'assets' table in Supabase - using local mode"; }
+  const {data} = await supabaseClient.from('assets').select('*').order('created_at',{ascending:false});
+  let total=0; let html='';
+  (data||[]).forEach(a=>{
+    total+=Number(a.value||0);
+    let extra='';
+    if(a.vin) extra+=`VIN: ${a.vin}<br>`;
+    if(a.engine_no) extra+=`Engine: ${a.engine_no}<br>`;
+    if(a.registration_no) extra+=`Reg: ${a.registration_no}<br>`;
+    if(a.permit_no) extra+=`Permit: ${a.permit_no}<br>`;
+    if(a.serial_no) extra+=`Serial: ${a.serial_no}<br>`;
+    if(a.house_no) extra+=`House No: ${a.house_no}<br>`;
+    if(a.building_name) extra+=`Building: ${a.building_name}<br>`;
+    if(a.gps_address) extra+=`📍 GPS: ${a.gps_address}<br>`;
+    html+=`<div class="item"><div><b>${a.name}</b><br><small>${extra}</small></div><div><span class="badge">${a.category}</span><br><b>R ${a.value||0}</b></div></div>`;
+  });
+  document.getElementById('list').innerHTML=html;
+  document.getElementById('total').innerText=total;
 }
-function render(){
-  document.getElementById("count").innerText="("+assets.length+")";
-  document.getElementById("list").innerHTML=assets.length===0?"<p><small>No assets yet.</small></p>":assets.map((a,i)=>`<div class="item"><div><b>${a.name}</b><br><small>${a.category} • ${a.serial||"No serial"} • R${a.value||0}</small></div><span class="badge" onclick="delAsset('${a.id||i}')">Delete</span></div>`).join("");
-}
-async function addAsset(){
-  const name=document.getElementById("name").value.trim(); if(!name) return alert("Enter asset name");
-  const newAsset={name,plate_or_tag:document.getElementById("serial").value,type:document.getElementById("category").value,value:parseFloat(document.getElementById("value").value)||0,user_id:user.id};
-  try{const {error}=await client.from("assets").insert([newAsset]); if(error) throw error;}
-  catch(e){assets.push(newAsset); localStorage.setItem("assets",JSON.stringify(assets));}
-  document.getElementById("name").value=""; document.getElementById("serial").value=""; document.getElementById("value").value=""; loadAssets();
-}
-async function delAsset(id){ try{await client.from("assets").delete().eq("id",id);}catch(e){assets=assets.filter((a,i)=>a.id!=id && i!=id); localStorage.setItem("assets",JSON.stringify(assets));} loadAssets(); }
-checkUser();
+showFields(); loadAssets();
 </script>
 </body>
 </html>
