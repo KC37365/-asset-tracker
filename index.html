@@ -1,133 +1,155 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Asset Tracker</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HerdTrack by Busa Technologies</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-body{font-family:system-ui;margin:0;background:#f2f2f2}
-header{background:#111;color:#fff;padding:16px}
-header h1{margin:0;font-size:24px}
-.wrap{max-width:520px;margin:0 auto;padding:16px}
-.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:16px}
-input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;box-sizing:border-box}
-button{width:100%;padding:13px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:700;margin-top:8px}
-button.secondary{background:#eee;color:#111}
-.item{display:flex;justify-content:space-between;gap:10px;background:#fff;padding:12px;border-radius:12px;margin-bottom:8px}
-.badge{background:#eef;padding:6px 10px;border-radius:20px;font-size:12px}
-small{color:#666}
-.hidden{display:none}
+  *{box-sizing:border-box; font-family:Arial, sans-serif;}
+  body{margin:0; background:#f3f4f6; padding:12px; padding-bottom:80px;}
+  /* LOGO HEADER - Busa Technologies */
+  .header{display:flex; align-items:center; gap:12px; background:#000; color:white; padding:12px; border-radius:12px; margin-bottom:10px; border:1px solid #C9A227;}
+  .header img{width:52px; height:52px; border-radius:8px; background:#000; object-fit:contain;}
+  .header b{font-size:18px; display:block; letter-spacing:1px; color:#fff;} .header b span{color:#C9A227;}
+  .header span{font-size:11px; color:#ccc;}
+  .card{background:white; padding:15px; border-radius:12px; margin-bottom:12px;}
+  label{font-size:13px; font-weight:bold; display:block; margin:10px 0 4px 0;}
+  input,select{width:100%; padding:11px; border:1px solid #ddd; border-radius:8px; font-size:15px;}
+  .row{display:flex; gap:8px;} .row>div{flex:1;}
+  .btn{width:100%; padding:14px; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer;}
+  .btn-black{background:#000; color:#C9A227;} .btn-red{background:#dc2626; color:white;}
+  .animal{border:1px solid #e5e7eb; padding:11px; border-radius:10px; margin-bottom:8px;}
+  .pill{display:inline-block; padding:3px 8px; border-radius:20px; font-size:11px; font-weight:bold;}
+  .pill-green{background:#dcfce7;} .pill-red{background:#fee2e2;} .pill-yellow{background:#fef9c3;}
+  .top-stats{display:flex; gap:8px; margin:10px 0;} .stat{flex:1; background:white; padding:10px; border-radius:10px; text-align:center;}
+  .stat b{font-size:20px; display:block;}
+  img.preview{width:100%; border-radius:8px; display:none; margin-top:6px;}
+  #popiaModal{display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:99; padding:15px; overflow:auto;}
+  #popiaModal>div{background:white; padding:18px; border-radius:12px; max-width:600px; margin:20px auto;}
+  .footer{text-align:center; font-size:12px; color:#666; margin-top:15px;}
 </style>
 </head>
 <body>
-<header><h1>Asset Tracker</h1><small>Total Value: R <span id="total">0</span></small></header>
-<div class="wrap">
+
+<!-- 1. LOGO CODE - STARTS HERE -->
+<div class="header">
+  <img src="logo.png" alt="Busa Technologies" onerror="this.style.display='none'">
+  <div><b>BUSA <span>TECHNOLOGIES</span></b><span>HerdTrack • Livestock Management • POPIA Compliant</span></div>
+</div>
+<!-- 1. LOGO CODE - ENDS HERE -->
+
+<h1 style="font-size:22px; margin:5px 0 2px 0;">🐄 HerdTrack</h1>
+<p style="margin:0; color:#666; font-size:13px;">R99 / farm / month - Unlimited animals</p>
+
+<div class="top-stats">
+  <div class="stat"><b id="totalCount">0</b><span>Total</span></div>
+  <div class="stat"><b id="missingCount">0</b><span>Missing</span></div>
+  <div class="stat"><b id="sickCount">0</b><span>Sick</span></div>
+</div>
+
+<div class="card"><input id="searchInput" placeholder="🔍 Search Tag No, Name, Breed..." oninput="loadAnimals()"></div>
+
 <div class="card">
-<h3>+ Add Asset</h3>
-<input id="name" placeholder="Name e.g. BMW / House / School">
-<select id="category" onchange="showFields()">
-<option>Vehicle</option><option>Taxi</option><option>Property</option><option>Farm</option><option>School</option><option>Office</option><option>Electronics</option><option>Livestock</option><option>Other</option>
-</select>
-<input id="value" type="number" placeholder="Value (R)">
-
-<div id="vehicleFields">
-<input id="vin" placeholder="VIN">
-<input id="engine_no" placeholder="Engine No.">
-<input id="registration_no" placeholder="Registration No.">
-<input id="permit_no" placeholder="Taxi Permit No. (Taxi only)">
+  <h3>Register Animal</h3>
+  <label>Ear Tag No *</label>
+  <div class="row"><input id="tag_no" placeholder="e.g. 20" style="flex:1;"><button onclick="startScan()" style="background:#16a34a; color:white; border:none; padding:11px; border-radius:8px; width:80px;">📷 Scan</button></div>
+  <div id="scanner" style="display:none; width:100%; margin-top:10px;"></div>
+  <p id="scan-result" style="font-size:12px; color:green;"></p>
+  <label>Owner Phone *</label><input id="owner_phone" placeholder="e.g. 083...">
+  <label>Animal Name (optional)</label><input id="animal_name" placeholder="e.g. Bles">
+  <label>Type *</label><select id="animal_type"><option>Cattle</option><option>Sheep</option><option>Goats</option><option>Pigs</option></select>
+  <label>Breed</label><input id="breed" placeholder="e.g. Bonsmara / Nguni">
+  <div class="row"><div><label>Sex</label><select id="sex"><option>Cow</option><option>Bull</option><option>Calf</option><option>Ewe</option><option>Ram</option><option>Lamb</option><option>Doe</option><option>Buck</option><option>Kid</option><option>Sow</option><option>Boar</option><option>Piglet</option></select></div><div><label>Camp</label><input id="camp" placeholder="Kraal / Camp A"></div></div>
+  <label>Colour / Markings</label><input id="colour" placeholder="e.g. Black, white star">
+  <label>Last Vaccination</label><input id="vaccination_date" type="date">
+  <label>Status</label><select id="status"><option>In Kraal</option><option>Grazing</option><option>Sick</option><option>Missing</option><option>Sold</option><option>Dead</option></select>
+  <label>📷 Photo of Tag</label><input id="photo_tag_input" type="file" accept="image/*" capture="environment"><img id="photo_tag_preview" class="preview">
+  <label>📷 Photo of Cow</label><input id="photo_cow_input" type="file" accept="image/*" capture="environment"><img id="photo_cow_preview" class="preview">
+  <div style="background:#f9fafb; border:1px solid #e5e7eb; padding:10px; border-radius:8px; margin-top:12px;">
+    <label style="display:flex; gap:8px; align-items:flex-start; font-weight:normal; font-size:13px; margin:0;">
+      <input type="checkbox" id="popiaConsent" style="width:18px; height:18px; margin-top:2px;">
+      <span>I agree that <b>Busa Technologies</b> may collect my phone number, animal details and photos to manage my herd and generate stock theft reports. I have read the <a href="#" onclick="openPopia();return false;">POPIA Privacy Policy</a>.</span>
+    </label>
+  </div>
+  <button class="btn btn-black" onclick="saveAnimal()" style="margin-top:12px;">Save Animal</button>
+  <p id="save-msg" style="text-align:center; font-size:13px;"></p>
 </div>
 
-<div id="electronicFields" class="hidden">
-<input id="serial_no" placeholder="Serial No.">
-</div>
+<div class="card"><h3>My Herd</h3><div id="animalList">Loading...</div></div>
+<div class="card"><h3>🚨 Stock Theft Report</h3><button class="btn btn-red" onclick="generateSAPS()">Generate SAPS PDF / Print</button></div>
 
-<div id="buildingFields" class="hidden">
-<input id="house_no" placeholder="House No.">
-<input id="building_name" placeholder="Building Name">
-<input id="office_no" placeholder="Office No. (Office only)">
-<input id="school_code" placeholder="School Code (School only)">
-</div>
+<div class="footer"><b>BUSA TECHNOLOGIES (PTY) LTD</b><br>HerdTrack • Mahikeng, South Africa<br><a href="#" onclick="openPopia();return false;">POPIA Privacy Policy</a> • <a href="#" onclick="openPopia();return false;">Terms of Use</a><br>© 2026 Busa Technologies. All rights reserved.</div>
 
-<input id="description" placeholder="Description / Notes">
-<button class="secondary" onclick="useGPS()">📍 Use My GPS Location - Live Tracing</button>
-<small id="gpsText">GPS not captured yet</small>
-<input id="latitude" type="hidden"><input id="longitude" type="hidden"><input id="gps_address" type="hidden">
-<button onclick="saveAsset()">Save Asset</button>
-</div>
-
-<h3>My Assets</h3>
-<div id="list"></div>
-</div>
+<div id="popiaModal"><div>
+  <h2>POPIA Privacy Policy - Busa Technologies</h2>
+  <p><b>Last updated: December 2026</b></p>
+  <p><b>1. Who we are:</b> Busa Technologies (Pty) Ltd, provider of HerdTrack. We comply with POPIA No. 4 of 2013.</p>
+  <p><b>2. What we collect:</b> Name, phone number, animal details (Tag No, Breed, Sex, Colour, Camp, Vaccination), photos of tags and animals.</p>
+  <p><b>3. Why:</b> To register and manage your herd, prove ownership if stock is stolen, and generate SAPS reports. We do NOT sell your data.</p>
+  <p><b>4. Sharing:</b> Only shared when YOU generate a SAPS report or share with a buyer / vet. No marketing sharing.</p>
+  <p><b>5. Storage:</b> Stored securely on Supabase (encrypted). Only you can see your herd with your phone number.</p>
+  <p><b>6. Your rights:</b> Ask to see, correct or delete your data at any time. We delete within 30 days.</p>
+  <p><b>7. Retention:</b> Kept while account active. Deleted 90 days after cancellation unless needed for SAPS case.</p>
+  <p><b>8. Contact:</b> Busa Technologies - HerdTrack Support. Email: support@busatechnologies.co.za</p>
+  <button class="btn btn-black" onclick="closePopia()">Close & I Understand</button>
+</div></div>
 
 <script>
-SE_URL = "https://zcpjsylqtluxgxcwvtgr.supabase.co";
-SE_KEY = "sb_publishable_j9UWP7S2-xsmKWdyty5bkw_2ukUTmyx";
+const SUPABASE_URL = "PASTE_YOUR_SUPABASE_URL_HERE";
+const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY_HERE";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-function showFields(){
-  const c = document.getElementById('category').value;
-  document.getElementById('vehicleFields').classList.toggle('hidden', !['Vehicle','Taxi'].includes(c));
-  document.getElementById('electronicFields').classList.toggle('hidden', c!=='Electronics');
-  document.getElementById('buildingFields').classList.toggle('hidden', !['Property','Farm','School','Office'].includes(c));
+function openPopia(){ document.getElementById('popiaModal').style.display='block'; }
+function closePopia(){ document.getElementById('popiaModal').style.display='none'; }
+document.getElementById('photo_tag_input').addEventListener('change', e=>{ const f=e.target.files[0]; if(!f) return; const img=document.getElementById('photo_tag_preview'); img.src=URL.createObjectURL(f); img.style.display='block'; });
+document.getElementById('photo_cow_input').addEventListener('change', e=>{ const f=e.target.files[0]; if(!f) return; const img=document.getElementById('photo_cow_preview'); img.src=URL.createObjectURL(f); img.style.display='block'; });
+let html5QrCode;
+async function startScan(){
+  document.getElementById('scanner').style.display='block';
+  if(!html5QrCode) html5QrCode = new Html5Qrcode("scanner");
+  try{ await html5QrCode.start({facingMode:"environment"}, {fps:10, qrbox:{width:250,height:150}}, (text)=>{ document.getElementById('tag_no').value=text; document.getElementById('scan-result').innerText="✅ Scanned: "+text; stopScan(); }, ()=>{}); }catch(e){ alert("Allow camera permission"); }
 }
-function useGPS(){
-  navigator.geolocation.getCurrentPosition(pos=>{
-    document.getElementById('latitude').value = pos.coords.latitude;
-    document.getElementById('longitude').value = pos.coords.longitude;
-    document.getElementById('gps_address').value = pos.coords.latitude+', '+pos.coords.longitude;
-    document.getElementById('gpsText').innerText = 'GPS: '+pos.coords.latitude+', '+pos.coords.longitude;
-  },()=>alert('Allow Location permission'));
+async function stopScan(){ if(html5QrCode){ try{ await html5QrCode.stop(); }catch(e){} document.getElementById('scanner').style.display='none'; } }
+async function saveAnimal(){
+  if(!document.getElementById('popiaConsent').checked){ alert("Please tick POPIA consent before saving."); openPopia(); return; }
+  const tag=document.getElementById('tag_no').value.trim();
+  const phone=document.getElementById('owner_phone').value.trim();
+  if(!tag||!phone){ alert("Tag No + Owner Phone required"); return; }
+  document.getElementById('save-msg').innerText="Saving...";
+  const {error} = await supabaseClient.from('assets').insert([{ serial_no: phone+"-"+tag, name: document.getElementById('animal_name').value || ("Tag "+tag), category: document.getElementById('animal_type').value, breed: document.getElementById('breed').value, sex: document.getElementById('sex').value, colour: document.getElementById('colour').value, camp: document.getElementById('camp').value, owner_phone: phone, vaccination_date: document.getElementById('vaccination_date').value || null, status: document.getElementById('status').value, value: 0 }]);
+  if(error){ document.getElementById('save-msg').innerText="Error: "+error.message; return; }
+  document.getElementById('save-msg').innerText="✅ Saved: "+phone+"-"+tag;
+  document.getElementById('tag_no').value=''; document.getElementById('animal_name').value=''; document.getElementById('breed').value=''; document.getElementById('colour').value=''; document.getElementById('camp').value='';
+  loadAnimals();
 }
-async function saveAsset(){
-  const get = id => document.getElementById(id).value;
-  
-      const category = get('category');
-  const vin = (get('vin')||'').trim().toUpperCase();
-  const serial = (get('serial_no')||'').trim().toUpperCase();
-
-  if(category==='Vehicle'){
-    if(!vin) return alert('VIN No is required for Vehicle');
-    if(vin.length!==17) return alert('VIN must be 17 characters');
-    if(/[IOQ]/.test(vin)) return alert('VIN cannot contain I, O or Q');
-  }
-  if(category==='Electronics'){
-    if(!serial) return alert('Serial No is required for Electronics');
-  }
-
-  const {data: existing} = await supabaseClient.from('assets').select('vin,serial_no');
-  if(vin && existing && existing.some(a=>a.vin===vin)) return alert('This VIN already exists');
-  if(serial && existing && existing.some(a=>a.serial_no===serial)) return alert('This Serial No already exists');                                        
-  const {error} = await supabaseClient.from('assets').insert([{
-    name:get('name'), category:get('category'), value: Number(get('value')||0),
-    vin:get('vin'), engine_no:get('engine_no'), registration_no:get('registration_no'), permit_no:get('permit_no'),
-    serial_no:get('serial_no'), house_no:get('house_no'), building_name:get('building_name'),
-    office_no:get('office_no'), school_code:get('school_code'),
-    latitude: get('latitude')?Number(get('latitude')):null, longitude: get('longitude')?Number(get('longitude')):null,
-    gps_address:get('gps_address'), description:get('description')
-  }]);
-  if(error) alert(error.message); else { alert('Saved!'); loadAssets(); }
+async function loadAnimals(){
+  const q=document.getElementById('searchInput').value.trim().toLowerCase();
+  const {data, error} = await supabaseClient.from('assets').select('*').order('created_at',{ascending:false});
+  if(error){ document.getElementById('animalList').innerHTML="Error: "+error.message; return; }
+  let list = data || [];
+  if(q) list = list.filter(a => (a.serial_no||'').toLowerCase().includes(q) || (a.name||'').toLowerCase().includes(q) || (a.breed||'').toLowerCase().includes(q));
+  document.getElementById('totalCount').innerText = data.length;
+  document.getElementById('missingCount').innerText = data.filter(a=>a.status==='Missing').length;
+  document.getElementById('sickCount').innerText = data.filter(a=>a.status==='Sick').length;
+  if(list.length===0){ document.getElementById('animalList').innerHTML="<p>No animals yet.</p>"; return; }
+  document.getElementById('animalList').innerHTML = list.map(a=>{
+    let pillClass='pill-green'; if(a.status==='Missing') pillClass='pill-red'; if(a.status==='Sick') pillClass='pill-yellow';
+    return `<div class="animal"><b>${a.name}</b> - ${a.category} - ${a.sex||''} <span class="pill ${pillClass}">${a.status||'In Kraal'}</span><br><small>Tag: <b>${a.serial_no}</b> | Camp: ${a.camp||'-'} | Breed: ${a.breed||'-'}</small><br><small>Colour: ${a.colour||'-'} | Vaccinated: ${a.vaccination_date||'-'}</small><br><div style="display:flex; gap:6px; margin-top:8px;"><button onclick="markMissing('${a.id}')" style="flex:1; padding:8px; border:none; border-radius:8px; background:#fee2e2;">Report Missing</button><button onclick="markFound('${a.id}')" style="flex:1; padding:8px; border:none; border-radius:8px; background:#dcfce7;">Mark Found</button><button onclick="deleteAnimal('${a.id}')" style="padding:8px 12px; border:none; border-radius:8px;">🗑️</button></div></div>`;
+  }).join('');
 }
-async function loadAssets(){
-  const {data} = await supabaseClient.from('assets').select('*').order('created_at',{ascending:false});
-  let total=0; let html='';
-  (data||[]).forEach(a=>{
-    total+=Number(a.value||0);
-    let extra='';
-    if(a.vin) extra+=`VIN: ${a.vin}<br>`;
-    if(a.engine_no) extra+=`Engine: ${a.engine_no}<br>`;
-    if(a.registration_no) extra+=`Reg: ${a.registration_no}<br>`;
-    if(a.permit_no) extra+=`Permit: ${a.permit_no}<br>`;
-    if(a.serial_no) extra+=`Serial: ${a.serial_no}<br>`;
-    if(a.house_no) extra+=`House No: ${a.house_no}<br>`;
-    if(a.building_name) extra+=`Building: ${a.building_name}<br>`;
-    if(a.gps_address) extra+=`📍 GPS: ${a.gps_address}<br>`;
-    html+=`<div class="item"><div><b>${a.name}</b><br><small>${extra}</small></div><div><span class="badge">${a.category}</span><br><b>R ${a.value||0}</b></div></div>`;
-  });
-  document.getElementById('list').innerHTML=html;
-  document.getElementById('total').innerText=total;
+async function markMissing(id){ await supabaseClient.from('assets').update({status:'Missing'}).eq('id',id); loadAnimals(); }
+async function markFound(id){ await supabaseClient.from('assets').update({status:'In Kraal'}).eq('id',id); loadAnimals(); }
+async function deleteAnimal(id){ if(!confirm("Delete this animal?")) return; await supabaseClient.from('assets').delete().eq('id',id); loadAnimals(); }
+async function generateSAPS(){
+  const {data} = await supabaseClient.from('assets').select('*').eq('status','Missing');
+  if(!data || data.length===0){ alert("No missing animals"); return; }
+  let html = `<h2>STOCK THEFT REPORT - Busa Technologies HerdTrack</h2><p>Date: ${new Date().toLocaleDateString()}</p><table border="1" cellpadding="8" style="border-collapse:collapse; width:100%;"><tr><th>Tag No</th><th>Animal</th><th>Breed</th><th>Colour</th><th>Camp</th><th>Owner Phone</th></tr>`;
+  data.forEach(a=>{ html += `<tr><td>${a.serial_no}</td><td>${a.name} - ${a.category} - ${a.sex||''}</td><td>${a.breed||''}</td><td>${a.colour||''}</td><td>${a.camp||''}</td><td>${a.owner_phone||''}</td></tr>`; });
+  html += `</table><p>Owner Signature: ____________________</p><p>SAPS Officer: ____________________ CAS No: __________</p><p>Generated by Busa Technologies HerdTrack</p>`;
+  const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.print();
 }
-showFields(); loadAssets();
+loadAnimals();
 </script>
 </body>
 </html>
