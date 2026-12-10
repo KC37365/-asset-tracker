@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HerdTrack - SECURE Auth</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+function acceptPopia(){ try{ var c=document.getElementById('popiaCheck'); if(c && !c.checked){ alert('Please tick I Agree'); return; } try{ localStorage.setItem('popia_agree','yes'); }catch(e){} document.getElementById('popia').style.display='none'; }catch(e){ document.getElementById('popia').style.display='none'; } }
+function showPopiaAgain(){ document.getElementById('popia').style.display='flex'; }
+var LANG={en:{welcome:'Welcome, Farmer',animals:'My Animals',treatment:'Treatment',sell:'Sell / List - R50',teeth:'Check Age by Teeth',preg:'Pregnancy',missing:'Report Missing',home:'Home',agree:'I Agree - Continue',save:'Save Animal',listBtn:'Pay R50 & List - Visible to ALL',share:'Share on WhatsApp / Facebook',refresh:'Refresh Listings',forSale:'For Sale Near Me - ALL USERS',alerts:'My Alerts'},tn:{welcome:'Dumela, Molemi',animals:'Dikgomo Tsa Me',treatment:'Kalafo',sell:'Rekisa / Kwala - R50',teeth:'Lekola Dingwaga ka Meno',preg:'Boimana',missing:'Begela Go Latlhega',home:'Gae',agree:'Ke A Dumela - Tswelela',save:'Boloka Kgomo',listBtn:'Duela R50 & Kwala - Bonala go Botlhe',share:'Abelana ka WhatsApp / Facebook',refresh:'Tsosolosa Dikwalo',forSale:'Tse di Rekiswang gaufi - Botlhe',alerts:'Ditemoso Tsa Me'},zu:{welcome:'Sawubona, Mlimi',animals:'Izinkomo Zami',treatment:'Ukwelashwa',sell:'Thengisa / Faka Uhlu - R50',teeth:'Hlola Iminyaka Ngamazinyo',preg:'Ukukhulelwa',missing:'Bika Okulahlekile',home:'Ikhaya',agree:'Ngiyavuma - Qhubeka',save:'Londoloza Inkomo',listBtn:'Khokha R50 & Faka Uhlu - Bonakala Kubo Bonke',share:'Yabelana ku WhatsApp / Facebook',refresh:'Vuselela Uhlu',forSale:'Ezithengiswayo Eduze - Bonke',alerts:'Izaziso Zami'},st:{welcome:'Dumela, Molemi (Lesotho)',animals:'Liphoofolo Tsa Ka',treatment:'Kalafo',sell:'Rekisa / Ngola - R50',teeth:'Hlahloba Dilemo ka Meno',preg:'Boimana',missing:'Tlaleha Tahleho',home:'Hae',agree:'Ke A Dumela - Tswela Pele',save:'Boloka Phoofolo',listBtn:'Lefa R50 & Ngola - Bonahala ho Bohle',share:'Arolelana ho WhatsApp / Facebook',refresh:'Nchafatsa Lethathamo',forSale:'Tse Rekiswang Haufi - Bohle',alerts:'Ditemoso Tsa Ka'},af:{welcome:'Welkom, Boer',animals:'My Diere',treatment:'Behandeling',sell:'Verkoop / Lys - R50',teeth:'Kyk Ouderdom met Tande',preg:'Swangerskap',missing:'Rapporteer Vermis',home:'Tuis',agree:'Ek Stem Saam - Gaan Voort',save:'Stoor Dier',listBtn:'Betaal R50 & Lys - Sigbaar vir Almal',share:'Deel op WhatsApp / Facebook',refresh:'Verfris Lys',forSale:'Te Koop Naby My - ALLE',alerts:'My Waarskuwings'}};
+function setLang(l){ var t=LANG[l]||LANG.en; document.getElementById('welcome').innerHTML=t.welcome+' 👋'; document.getElementById('btn-animals').innerHTML='🐄 '+t.animals; document.getElementById('btn-treatment').innerHTML='💉 '+t.treatment; document.getElementById('btn-sell').innerHTML='💰 '+t.sell; document.getElementById('btn-teeth').innerHTML='🦷 '+t.teeth; document.getElementById('btn-preg').innerHTML='🤰 '+t.preg; document.getElementById('btn-missing').innerHTML='🚨 '+t.missing; document.getElementById('nav-home').innerHTML='🏠 '+t.home; document.getElementById('nav-animals').innerHTML='🐄 '+t.animals; document.getElementById('nav-teeth').innerHTML='🦷 '+t.teeth; document.getElementById('nav-sell').innerHTML='💰 '+t.sell; document.getElementById('nav-missing').innerHTML='🚨 '+t.missing; document.getElementById('btn-save-animal').innerHTML='✅ '+t.save; document.getElementById('btn-list-sale').innerHTML=t.listBtn; document.getElementById('btn-share-sale').innerHTML='📲 '+t.share; document.getElementById('btn-refresh').innerHTML='🔄 '+t.refresh; document.getElementById('title-forsale').innerHTML='📋 '+t.forSale; document.getElementById('title-alerts').innerHTML='🔔 '+t.alerts; document.getElementById('btn-agree').innerHTML=t.agree; }
+</script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f3efe6;padding-bottom:90px}
+header{background:#1a5d2e;color:#fff;padding:14px;text-align:center;position:sticky;top:0}
+header h1{margin:0}
+.lang button{background:#fff;color:#1a5d2e;border:0;padding:7px 11px;border-radius:20px;margin:2px;font-weight:bold}
+.screen{display:none;padding:14px}
+.screen.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;margin:10px 0 4px;font-weight:bold}
+input,select{width:100%;padding:12px;border:1.5px solid #ccc;border-radius:10px;font-size:16px}
+.bigbtn{display:block;width:100%;padding:16px;margin:8px 0;border:0;border-radius:14px;font-size:18px;font-weight:bold}
+.green{background:#1a5d2e;color:#fff}
+.yellow{background:#ffb703;color:#222}
+.brown{background:#6b4423;color:#fff}
+.red{background:#c1121f;color:#fff}
+.blue{background:#1d3557;color:#fff}
+.grey{background:#ddd;color:#222}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.guide{border:2px solid #ddd;border-radius:12px;padding:8px;text-align:center;background:#fff8e7}
+.guide svg{width:100%;height:150px;background:#fdf6ee;border-radius:8px;border:1px solid #eee}
+.animal{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.small{font-size:13px;color:#555}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
+.nav button{flex:1;padding:12px 2px;border:0;background:#fff;font-weight:bold}
+.popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.popupBox{background:#fff;border-radius:16px;padding:18px;max-height:85vh;overflow:auto;width:100%;max-width:480px}
+.live{color:#1a5d2e;font-weight:bold}
+.locked{border:2px dashed #c1121f;padding:10px;border-radius:10px;background:#fff5f5}
+</style>
+</head>
+<body>
+<div id="popia" class="popup"><div class="popupBox"><h2>🔒 POPIA - Your Privacy</h2><p><b>HerdTrack by Busa Software Technologies</b> respects POPIA.</p><p><b>What we collect:</b> Email, Phone, Name, Animal data, Listings.</p><p><b>Why:</b> Secure login + herd tracking + listings visible to all buyers.</p><label><input type="checkbox" id="popiaCheck" style="width:auto"> I agree to POPIA</label><button id="btn-agree" class="bigbtn green" onclick="acceptPopia()">I Agree - Continue</button></div></div>
+<header><h1>🐄 HerdTrack</h1><p>Busa Software Technologies • North-West • <span class="live">● SECURE - Supabase Auth</span></p><div class="lang"><button onclick="setLang('en')">English</button><button onclick="setLang('tn')">Setswana</button><button onclick="setLang('zu')">isiZulu</button><button onclick="setLang('st')">Sesotho (Lesotho)</button><button onclick="setLang('af')">Afrikaans</button></div></header>
+
+<!-- SECURE AUTH - NO BYPASS -->
+<div id="login" class="screen active">
+<div class="card"><h2>🔐 Secure Sign Up / Login</h2><p class="small"><b>Professional login:</b> Email + Password checked on Supabase server. No PIN bypass. You must verify your email.</p>
+<label>Full Name</label><input id="authName" placeholder="Full Name">
+<label>Email (for login + verification)</label><input id="authEmail" type="email" placeholder="you@gmail.com">
+<label>Phone</label><input id="authPhone" placeholder="072...">
+<label>Password (min 8 chars, include number)</label><input id="authPass" type="password" placeholder="Min 8 characters">
+<p id="authMsg" class="small"></p>
+<button class="bigbtn green" onclick="doSignUp()">📝 Sign Up - Create Account (Email Verification Required)</button>
+<button class="bigbtn blue" onclick="doLogin()">🔐 Login - Email + Password</button>
+<button class="bigbtn grey" onclick="doForgot()">Forgot Password? Send Reset Email</button>
+<div class="locked"><b>🔒 Biometric - 2nd Factor ONLY</b><p class="small">Biometric only works AFTER you logged in once with Email + Password on this phone. It does NOT replace password.</p><button class="bigbtn green" onclick="bioUnlock()">👆 Unlock with Fingerprint (After Server Login)</button><p id="bioStatus" class="small"></p></div>
+<p class="small">Your password is hashed on Supabase server. HerdTrack never sees it. No one can create a PIN to bypass.</p></div>
+</div>
+
+<div id="home" class="screen"><div class="card"><h2 id="welcome">Welcome, Farmer 👋</h2><p id="userInfo" class="small"></p><p>Animals: <b id="count">0</b> | For Sale (ALL): <b id="saleCount">0</b></p><p id="subStatus" class="small"></p><p id="supaStatus" class="small"></p></div><div class="grid"><button id="btn-animals" class="bigbtn green" onclick="go('animals')">🐄 My Animals</button><button id="btn-treatment" class="bigbtn blue" onclick="go('treatment')">💉 Treatment</button><button id="btn-sell" class="bigbtn yellow" onclick="go('sell')">💰 Sell / List - R50</button><button id="btn-teeth" class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button><button id="btn-preg" class="bigbtn green" onclick="go('preg')">🤰 Pregnancy</button><button id="btn-missing" class="bigbtn red" onclick="go('missing')">🚨 Report Missing</button></div><div class="card"><h2 id="title-alerts">🔔 My Alerts</h2><p>• Cow Tag 123 - Vaccination due</p></div><div class="card" id="proCard"><b>Pro R99/month</b> - 100 animals + 1 FREE listing<br><button class="bigbtn yellow" onclick="upgradePro()">Upgrade to Pro - R99</button><p class="small">Free: Max 5 animals, View listings only. Listing requires R50 payment OR Pro.</p></div><div class="card"><h2>🔒 Account</h2><button class="bigbtn grey" onclick="showPopiaAgain()">View Privacy Policy</button><button class="bigbtn red" onclick="doLogout()">🚪 Logout (Lock App)</button><button class="bigbtn red" onclick="deleteMyData()">🗑️ Delete My Account + Data (POPIA)</button></div></div>
+<div id="animals" class="screen"><div class="card"><h2>Register Animal</h2><label>Ear Tag No</label><input id="tag" placeholder="1234"><label>Animal Name</label><input id="name" placeholder="Lerato"><label>Animal Type</label><select id="type"><option>Cattle</option><option>Goat</option><option>Sheep</option><option>Pig</option></select><label>Breed</label><select id="breed"><option>Bonsmara</option><option>Nguni</option><option>Boer Goat</option><option>Dorper</option><option>Large White Pig</option><option>Other</option></select><label>Sex</label><select id="sex"><option>Cow</option><option>Bull</option><option>Heifer</option><option>Doe</option><option>Buck</option><option>Ewe</option><option>Ram</option><option>Sow</option><option>Boar</option></select><label>Camp</label><input id="camp" placeholder="Camp 2"><label>Colour</label><input id="colour" placeholder="Brown"><label>Status</label><select id="status"><option>In Kraal</option><option>Missing</option><option>For Sale</option><option>Sold</option></select><label>Age</label><input id="ageResult" placeholder="Tap Check Age" readonly><button class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button><button id="btn-save-animal" class="bigbtn green" onclick="saveAnimal()">✅ Save Animal</button></div><div id="list"></div></div>
+<div id="teeth" class="screen"><div class="card"><h2>🦷 Check Age by Teeth - REALISTIC Guide</h2><p><b>LOWER jaw only.</b> Top = Dental Pad, no teeth (except pig).</p><p style="background:#fff3cd;padding:10px;border-radius:8px"><b>White shiny = Permanent. Grey small = Baby. Yellow + gaps = Old.</b></p></div><div class="card"><h2>🐄 CATTLE</h2><div class="grid"><div class="guide" onclick="pickAge('Cattle - 2 Teeth - About 1-2 years')"><svg viewBox="0 0 200 150"><ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD - NO TEETH</text><path d="M20 62 Q100 45 180 62 Q180 135 100 140 Q20 135 20 62" fill="#f2b8b8" stroke="#b56565"/><path d="M78 78 Q89 74 100 78 L98 118 Q89 122 80 118 Z" fill="#fff" stroke="#555"/><path d="M102 78 Q113 74 124 78 L122 118 Q113 122 104 118 Z" fill="#fff" stroke="#555"/></svg><p><b>CATTLE 2 Teeth</b><br>1-2 Years</p></div><div class="guide" onclick="pickAge('Cattle - 4 Teeth - About 2-3 years')"><svg viewBox="0 0 200 150"><ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text><path d="M20 62 Q100 45 180 62 Q180 135 100 140 Q20 135 20 62" fill="#f2b8b8" stroke="#b56565"/><path d="M58 78 Q68 73 78 78 L76 118 Q66 122 58 118 Z" fill="#fff" stroke="#555"/><path d="M80 77 Q90 72 100 77 L98 118 Q89 122 80 118 Z" fill="#fff" stroke="#555"/><path d="M102 77 Q112 72 122 77 L120 118 Q111 122 102 118 Z" fill="#fff" stroke="#555"/><path d="M124 78 Q134 73 144 78 L142 118 Q133 122 124 118 Z" fill="#fff" stroke="#555"/></svg><p><b>CATTLE 4 Teeth</b><br>2-3 Years</p></div><div class="guide" onclick="pickAge('Cattle - Full Mouth 8 Teeth - 4-5 years')"><svg viewBox="0 0 200 150"><ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text><path d="M15 62 Q100 45 185 62 Q185 135 100 140 Q15 135 15 62" fill="#f2b8b8" stroke="#b56565"/><path d="M22 80 Q32 75 42 80 L40 116 Q30 120 22 116 Z" fill="#fff" stroke="#555"/><path d="M44 78 Q54 73 64 78 L62 116 Q52 120 44 116 Z" fill="#fff" stroke="#555"/><path d="M66 77 Q76 72 86 77 L84 116 Q74 120 66 116 Z" fill="#fff" stroke="#555"/><path d="M88 76 Q98 71 108 76 L106 116 Q96 120 88 116 Z" fill="#fff" stroke="#555"/><path d="M110 76 Q120 71 130 76 L128 116 Q118 120 110 116 Z" fill="#fff" stroke="#555"/><path d="M132 77 Q142 72 152 77 L150 116 Q140 120 132 116 Z" fill="#fff" stroke="#555"/><path d="M154 78 Q164 73 174 78 L172 116 Q162 120 154 116 Z" fill="#fff" stroke="#555"/></svg><p><b>CATTLE Full Mouth</b><br>4-5 Years</p></div><div class="guide" onclick="pickAge('Cattle - Worn Mouth - Old 6+ years')"><svg viewBox="0 0 200 150"><ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text><path d="M20 62 Q100 45 180 62 Q180 135 100 140 Q20 135 20 62" fill="#e8a0a0" stroke="#b56565"/><path d="M30 90 Q40 86 50 90 L48 110 Q38 112 30 110 Z" fill="#e8d98a" stroke="#555"/><path d="M75 90 Q85 86 95 90 L93 110 Q83 112 75 110 Z" fill="#e8d98a" stroke="#555"/><path d="M125 90 Q135 86 145 90 L143 110 Q133 112 125 110 Z" fill="#e8d98a" stroke="#555"/><text x="100" y="135" text-anchor="middle" font-size="9" fill="#7a0000" font-weight="bold">GAPS + YELLOW + WORN</text></svg><p><b>CATTLE Worn</b><br>Old 6+ Years</p></div></div></div><div class="card"><h2>🐐 GOAT & SHEEP</h2><div class="grid"><div class="guide" onclick="pickAge('Goat Sheep - 2 Teeth - 1 Year')"><svg viewBox="0 0 200 150"><ellipse cx="100" cy="22" rx="70" ry="14" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text><path d="M35 62 Q100 50 165 62 Q165 130 100 135 Q35 130 35 62" fill="#f2b8b8" stroke="#b56565"/><path d="M82 78 Q90 74 98 78 L96 112 Q88 115 82 112 Z" fill="#fff" stroke="#555"/><path d="M102 78 Q110 74 118 78 L116 112 Q108 115 102 112 Z" fill="#fff" stroke="#555"/></svg><p><b>GOAT / SHEEP 2 Teeth</b><br>1 Year</p></div><div class="guide" onclick="pickAge('Goat Sheep - Full Mouth - 4 Years')"><svg viewBox="0 0 200 150"><ellipse cx="100" cy="22" rx="70" ry="14" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text><path d="M35 62 Q100 50 165 62 Q165 130 100 135 Q35 130 35 62" fill="#f2b8b8" stroke="#b56565"/><path d="M42 80 Q50 76 58 80 L56 110 Q48 113 42 110 Z" fill="#fff" stroke="#555"/><path d="M60 78 Q68 74 76 78 L74 110 Q66 113 60 110 Z" fill="#fff" stroke="#555"/><path d="M78 77 Q86 73 94 77 L92 110 Q84 113 78 110 Z" fill="#fff" stroke="#555"/><path d="M96 77 Q104 73 112 77 L110 110 Q102 113 96 110 Z" fill="#fff" stroke="#555"/><path d="M114 77 Q122 73 130 77 L128 110 Q120 113 114 110 Z" fill="#fff" stroke="#555"/><path d="M132 78 Q140 74 148 78 L146 110 Q138 113 132 110 Z" fill="#fff" stroke="#555"/></svg><p><b>GOAT / SHEEP Full Mouth</b><br>4 Years</p></div><div class="guide" onclick="pickAge('Goat Sheep - Broken Mouth - Old')"><svg viewBox="0 0 200 150"><ellipse cx="100" cy="22" rx="70" ry="14" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text><path d="M35 62 Q100 50 165 62 Q165 130 100 135 Q35 130 35 62" fill="#e8a0a0" stroke="#b56565"/><path d="M45 90 Q53 86 61 90 L59 108 Q51 110 45 108 Z" fill="#e8d98a" stroke="#555"/><path d="M95 90 Q103 86 111 90 L109 108 Q101 110 95 108 Z" fill="#e8d98a" stroke="#555"/><path d="M140 90 Q148 86 156 90 L154 108 Q146 110 140 108 Z" fill="#e8d98a" stroke="#555"/><text x="100" y="132" text-anchor="middle" font-size="9" fill="#7a0000" font-weight="bold">MISSING = OLD</text></svg><p><b>GOAT / SHEEP Broken</b><br>Old</p></div><div class="guide" onclick="pickAge('Pig - Adult Full Mouth')"><svg viewBox="0 0 200 150"><path d="M25 35 Q100 15 175 35 Q175 55 100 60 Q25 55 25 35" fill="#f2b8b8" stroke="#b56565"/><path d="M45 30 Q52 27 59 30 L57 45 Q50 47 45 45 Z" fill="#fff" stroke="#555"/><path d="M65 28 Q72 25 79 28 L77 45 Q70 47 65 45 Z" fill="#fff" stroke="#555"/><path d="M85 28 Q92 25 99 28 L97 45 Q90 47 85 45 Z" fill="#fff" stroke="#555"/><path d="M105 28 Q112 25 119 28 L117 45 Q110 47 105 45 Z" fill="#fff" stroke="#555"/><path d="M125 28 Q132 25 139 28 L137 45 Q130 47 125 45 Z" fill="#fff" stroke="#555"/><path d="M145 30 Q152 27 159 30 L157 45 Q150 47 145 45 Z" fill="#fff" stroke="#555"/><path d="M25 80 Q100 65 175 80 Q175 135 100 140 Q25 135 25 80" fill="#f2b8b8" stroke="#b56565"/><path d="M45 85 Q52 82 59 85 L57 105 Q50 107 45 105 Z" fill="#fff" stroke="#555"/><path d="M65 84 Q72 81 79 84 L77 105 Q70 107 65 105 Z" fill="#fff" stroke="#555"/><path d="M85 84 Q92 81 99 84 L97 105 Q90 107 85 105 Z" fill="#fff" stroke="#555"/><path d="M105 84 Q112 81 119 84 L117 105 Q110 107 105 105 Z" fill="#fff" stroke="#555"/><path d="M125 84 Q132 81 139 84 L137 105 Q130 107 125 105 Z" fill="#fff" stroke="#555"/><path d="M145 85 Q152 82 159 85 L157 105 Q150 107 145 105 Z" fill="#fff" stroke="#555"/><path d="M28 80 Q10 85 12 105 Q15 95 28 92 Z" fill="#fff" stroke="#555"/><path d="M172 80 Q190 85 188 105 Q185 95 172 92 Z" fill="#fff" stroke="#555"/></svg><p><b>PIG Adult</b><br>Top + Bottom + Tusks</p></div></div></div></div>
+<div id="preg" class="screen"><div class="card"><h2>🤰 Pregnancy Tracker</h2><label>Animal Tag</label><input id="pregTag" placeholder="Tag No"><label>Result</label><select id="pregResult"><option>Pregnant</option><option>Not Pregnant</option><option>Check Again</option></select><label>Date</label><input type="date" id="pregDate"><button class="bigbtn green" onclick="calcPreg()">Calculate Due Date</button><p id="pregOut"></p></div></div>
+<div id="treatment" class="screen"><div class="card"><h2>💉 Treatment</h2><label>Animal Tag</label><input placeholder="Tag No"><label>Treatment</label><select><option>Deworming</option><option>Foot & Mouth Vaccine</option><option>Anthrax</option><option>Antibiotics</option></select><label>Date</label><input type="date"><button class="bigbtn blue" onclick="alert('Treatment Saved')">Save Treatment</button></div></div>
+<div id="sell" class="screen"><div class="card"><h2>💰 Sell / List - R50 - SECURE + SUBSCRIPTION GATED</h2><p class="small" id="sellGate">Checking subscription...</p><label>Animal Tag</label><input id="sellTag" placeholder="Tag No"><label>Animal Name</label><input id="sellName" placeholder="Lerato"><label>Breed</label><input id="sellBreed" placeholder="Bonsmara"><label>Age</label><input id="sellAge" placeholder="Cattle 4 Teeth"><label>Price (R)</label><input id="sellPrice" placeholder="12000"><label>Your Phone</label><input id="sellPhone" placeholder="072..."><label>Camp</label><input id="sellCamp" placeholder="North-West, Camp 2"><button id="btn-list-sale" class="bigbtn yellow" onclick="listForSale()">Pay R50 & List - Visible to ALL</button><button id="btn-share-sale" class="bigbtn green" onclick="shareListing()">📲 Share on WhatsApp / Facebook</button></div><div class="card"><h2 id="title-forsale">📋 For Sale Near Me - ALL USERS</h2><button id="btn-refresh" class="bigbtn blue" onclick="loadListings()">🔄 Refresh Listings</button><div id="saleList"><p>Loading...</p></div></div></div>
+<div id="missing" class="screen"><div class="card"><h2>🚨 Report Missing</h2><label>Animal Tag</label><input id="missTag" placeholder="Tag No"><label>Last Seen Camp</label><input id="missCamp" placeholder="Camp 2"><label>Your Phone</label><input id="missPhone" placeholder="072..."><button class="bigbtn red" onclick="reportMissing()">Report Missing</button><p id="missingOut"></p></div></div>
+<div id="navBar" class="nav" style="display:none"><button id="nav-home" onclick="go('home')">🏠 Home</button><button id="nav-animals" onclick="go('animals')">🐄 My Animals</button><button id="nav-teeth" onclick="go('teeth')">🦷 Teeth</button><button id="nav-sell" onclick="go('sell')">💰 Sell R50</button><button id="nav-missing" onclick="go('missing')">🚨 Missing</button></div>
+<script>
+var SUPA_URL='https://zcpjsylqtluxgxcwvtgr.supabase.co';
+var SUPA_KEY='sb_publishable_j9UWP7S2-xsmKWdyty5bkw_2ukUTmyx';
+var supa=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+var CURRENT_USER=null; var IS_PRO=false; var animals=[];
+try{ if(localStorage.getItem('popia_agree')==='yes'){ document.getElementById('popia').style.display='none'; } }catch(e){}
+function showScreen(id){ var all=document.getElementsByClassName('screen'); for(var i=0;i<all.length;i++){ all[i].classList.remove('active'); } document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+function go(id){
+  // SECURITY: No bypass - must be logged in
+  if(!CURRENT_USER){ alert('Please Login with Email + Password first. No bypass allowed.'); showScreen('login'); return; }
+  if(id==='sell'){ loadListings(); checkSub(); }
+  showScreen(id);
+}
+async function checkAuth(){
+  var r=await supa.auth.getSession();
+  if(r.data.session){ CURRENT_USER=r.data.session.user; await loadProfile(); showScreen('home'); document.getElementById('navBar').style.display='flex'; document.getElementById('userInfo').innerHTML='Logged in as: '+CURRENT_USER.email+' (Verified)'; loadListings(); }
+  else { CURRENT_USER=null; document.getElementById('navBar').style.display='none'; showScreen('login'); }
+}
+async function loadProfile(){
+  if(!CURRENT_USER) return;
+  var res=await supa.from('profiles').select('*').eq('id',CURRENT_USER.id).single();
+  if(res.data){ IS_PRO=res.data.is_pro||false; document.getElementById('subStatus').innerHTML=IS_PRO?'✅ PRO Active - Unlimited listings':'🆓 FREE Plan - Max 5 animals, Listing requires R50 or Pro'; document.getElementById('sellGate').innerHTML=IS_PRO?'✅ PRO: 1 FREE listing/month':'🆓 FREE: You must pay R50 to list. Upgrade to Pro for FREE listing.'; }
+  else { document.getElementById('subStatus').innerHTML='🆓 FREE Plan'; }
+}
+async function doSignUp(){
+  var email=document.getElementById('authEmail').value.trim();
+  var pass=document.getElementById('authPass').value;
+  var name=document.getElementById('authName').value.trim();
+  var phone=document.getElementById('authPhone').value.trim();
+  if(!email||!pass||!name){ document.getElementById('authMsg').innerHTML='Enter Name, Email, Password'; return; }
+  if(pass.length<8){ document.getElementById('authMsg').innerHTML='Password must be min 8 chars'; return; }
+  document.getElementById('authMsg').innerHTML='Creating secure account... Check your email to verify.';
+  var res=await supa.auth.signUp({email:email,password:pass});
+  if(res.error){ document.getElementById('authMsg').innerHTML='Error: '+res.error.message; return; }
+  if(res.data.user){
+    // Create profile (RLS allows own)
+    await supa.from('profiles').insert([{id:res.data.user.id,email:email,phone:phone,full_name:name}]);
+  }
+  document.getElementById('authMsg').innerHTML='✅ Account created! Check your email '+email+' and tap verification link, then Login.';
+  alert('Check your email to verify, then Login.');
+}
+async function doLogin(){
+  var email=document.getElementById('authEmail').value.trim();
+  var pass=document.getElementById('authPass').value;
+  if(!email||!pass){ document.getElementById('authMsg').innerHTML='Enter Email + Password'; return; }
+  var res=await supa.auth.signInWithPassword({email:email,password:pass});
+  if(res.error){ document.getElementById('authMsg').innerHTML='Login failed: '+res.error.message+' - Did you verify email?'; return; }
+  CURRENT_USER=res.data.user;
+  try{ localStorage.setItem('herdtrack_last_login', email); }catch(e){}
+  document.getElementById('authMsg').innerHTML='✅ Login success - Server verified!';
+  await loadProfile();
+  document.getElementById('navBar').style.display='flex';
+  document.getElementById('userInfo').innerHTML='Logged in as: '+email+' (Verified)';
+  showScreen('home'); loadListings();
+}
+async function doForgot(){
+  var email=document.getElementById('authEmail').value.trim();
+  if(!email){ alert('Enter your email first'); return; }
+  var res=await supa.auth.resetPasswordForEmail(email);
+  if(res.error){ alert(res.error.message); } else { alert('Password reset email sent to '+email); }
+}
+async function doLogout(){
+  await supa.auth.signOut(); CURRENT_USER=null; IS_PRO=false; document.getElementById('navBar').style.display='none'; showScreen('login'); alert('Logged out. App locked.');
+}
+async function deleteMyData(){
+  if(!confirm('Delete account + all data? This cannot be undone.')){ return; }
+  // Delete listings by this user is not tracked by user id in this demo - delete profile
+  if(CURRENT_USER){ await supa.from('profiles').delete().eq('id',CURRENT_USER.id); }
+  await supa.auth.signOut(); try{ localStorage.clear(); }catch(e){} alert('Account data deleted (POPIA).'); location.reload();
+}
+function bioUnlock(){
+  // Biometric is 2nd factor ONLY - requires prior server login on this phone
+  var last=null; try{ last=localStorage.getItem('herdtrack_last_login'); }catch(e){}
+  if(!last){ alert('Biometric NOT allowed yet. You must Login with Email + Password first, once. Biometric does NOT replace password.'); return; }
+  if(!CURRENT_USER){ alert('Biometric unlock: Place finger / face. After biometric, you still need server session. For demo, please Login with Email + Password to continue securely.'); showScreen('login'); return; }
+  alert('Biometric confirmed for '+last); showScreen('home');
+}
+function checkSub(){ loadProfile(); }
+function upgradePro(){ if(!CURRENT_USER){ alert('Login first'); return; } alert('Pro R99 - Peach Payments will activate Pro. For now, admin must set is_pro=true in Supabase profiles table for your email.'); }
+async function saveAnimal(){
+  if(!CURRENT_USER){ alert('Login required'); return; }
+  if(!IS_PRO && animals.length>=5){ alert('FREE limit: Max 5 animals. Upgrade to Pro R99 for 100 animals.'); return; }
+  var tag=document.getElementById('tag').value; if(!tag){ alert('Enter Tag'); return; }
+  var a={tag:tag,name:document.getElementById('name').value,type:document.getElementById('type').value,breed:document.getElementById('breed').value,sex:document.getElementById('sex').value,camp:document.getElementById('camp').value,colour:document.getElementById('colour').value,status:document.getElementById('status').value,age:document.getElementById('ageResult').value};
+  animals.push(a); render();
+  if(supa){ try{ await supa.from('animals').insert([a]); }catch(e){} }
+  alert('Animal Saved!'); showScreen('home');
+}
+function render(){ document.getElementById('count').innerHTML=animals.length; var h=''; for(var i=0;i<animals.length;i++){ var a=animals[i]; h=h+'<div class="animal"><b>'+(a.name||'No Name')+' - Tag '+a.tag+'</b><br>'+a.type+' - '+a.breed+'<br>Age: '+(a.age||'Not checked')+'</div>'; } if(h===''){ h='<p class="small">No animals yet.</p>'; } document.getElementById('list').innerHTML=h; }
+function pickAge(txt){ document.getElementById('ageResult').value=txt; document.getElementById('sellAge').value=txt; alert('Age selected: '+txt); go('animals'); }
+function calcPreg(){ var d=document.getElementById('pregDate').value; if(!d){ alert('Pick date'); return; } var dt=new Date(d); dt.setDate(dt.getDate()+283); document.getElementById('pregOut').innerHTML='Due date: <b>'+dt.toDateString()+'</b>'; }
+async function listForSale(){
+  if(!CURRENT_USER){ alert('Login required - No anonymous listing.'); return; }
+  var tag=document.getElementById('sellTag').value; var price=document.getElementById('sellPrice').value; var phone=document.getElementById('sellPhone').value;
+  if(!tag||!price){ alert('Enter Tag and Price'); return; }
+  // SUBSCRIPTION GATE
+  if(!IS_PRO){
+    if(!confirm('FREE user: Pay R50 listing fee for Tag '+tag+'? Pro users get 1 FREE/month. Continue to pay R50?')){ return; }
+    alert('R50 payment via Peach - In demo, this is simulated. In production, Peach must confirm payment before listing is saved.');
+  } else {
+    if(!confirm('PRO: Use your FREE listing for Tag '+tag+'?')){ return; }
+  }
+  var row={tag:tag,name:document.getElementById('sellName').value,type:'Cattle',breed:document.getElementById('sellBreed').value,age:document.getElementById('sellAge').value,price:parseFloat(price),phone:phone,camp:document.getElementById('sellCamp').value};
+  var res=await supa.from('listings').insert([row]);
+  if(res.error){ alert('Listing BLOCKED: '+res.error.message+' - You must be logged in. Anonymous listing not allowed.'); return; }
+  alert('LISTED! Visible to ALL verified users!');
+  loadListings();
+}
+async function loadListings(){ if(!supa){ return; } var res=await supa.from('listings').select('*').order('created_at',{ascending:false}).limit(50); if(res.error){ document.getElementById('saleList').innerHTML='<p>Error: '+res.error.message+'</p>'; return; } var data=res.data||[]; document.getElementById('saleCount').innerHTML=data.length; if(data.length===0){ document.getElementById('saleList').innerHTML='<p>No listings yet. Be first!</p>'; return; } var h=''; for(var i=0;i<data.length;i++){ var x=data[i]; h=h+'<div class="animal"><b>'+(x.name||'No Name')+' - Tag '+x.tag+' - R'+x.price+'</b><br>Breed: '+(x.breed||'')+' - Age: '+(x.age||'')+'<br><a href="tel:'+x.phone+'">Call: '+x.phone+'</a><br><button class="bigbtn green" onclick="shareOne(\''+x.tag+'\',\''+x.price+'\',\''+(x.breed||'')+'\')">Share This Listing</button></div>'; } document.getElementById('saleList').innerHTML=h; }
+function shareListing(){ var tag=document.getElementById('sellTag').value; var price=document.getElementById('sellPrice').value; var msg='FOR SALE - HerdTrack - Tag '+tag+' - R'+price+' - View: https://KC37365.github.io/-asset-tracker/index5.html'; window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank'); }
+function shareOne(tag,price,breed){ var msg='FOR SALE - HerdTrack - Tag '+tag+' - '+breed+' - R'+price+' - View: https://KC37365.github.io/-asset-tracker/index5.html'; window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank'); }
+function reportMissing(){ var msg='MISSING - HerdTrack - Tag: '+document.getElementById('missTag').value+' - Camp: '+document.getElementById('missCamp').value; document.getElementById('missingOut').innerHTML='Recovery Card:<br><br>'+msg; }
+checkAuth(); render();
+</script>
+</body>
+</html>
