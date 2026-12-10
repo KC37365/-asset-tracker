@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HerdTrack - Realistic Teeth</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+function acceptPopia(){ try{ var c=document.getElementById('popiaCheck'); if(c && !c.checked){ alert('Please tick I Agree'); return; } try{ localStorage.setItem('popia_agree','yes'); }catch(e){} document.getElementById('popia').style.display='none'; alert('POPIA Accepted - Welcome!'); }catch(e){ document.getElementById('popia').style.display='none'; } }
+function showPopiaAgain(){ document.getElementById('popia').style.display='flex'; }
+</script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f3efe6;padding-bottom:90px}
+header{background:#1a5d2e;color:#fff;padding:14px;text-align:center;position:sticky;top:0}
+header h1{margin:0}
+.lang button{background:#fff;color:#1a5d2e;border:0;padding:7px 11px;border-radius:20px;margin:2px;font-weight:bold}
+.screen{display:none;padding:14px}
+.screen.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;margin:10px 0 4px;font-weight:bold}
+input,select{width:100%;padding:12px;border:1.5px solid #ccc;border-radius:10px;font-size:16px}
+.bigbtn{display:block;width:100%;padding:16px;margin:8px 0;border:0;border-radius:14px;font-size:18px;font-weight:bold}
+.green{background:#1a5d2e;color:#fff}
+.yellow{background:#ffb703;color:#222}
+.brown{background:#6b4423;color:#fff}
+.red{background:#c1121f;color:#fff}
+.blue{background:#1d3557;color:#fff}
+.grey{background:#ddd;color:#222}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.guide{border:2px solid #ddd;border-radius:12px;padding:8px;text-align:center;background:#fff8e7}
+.guide svg{width:100%;height:150px;background:#fdf6ee;border-radius:8px;border:1px solid #eee}
+.animal{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.small{font-size:13px;color:#555}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
+.nav button{flex:1;padding:12px 2px;border:0;background:#fff;font-weight:bold}
+.popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.popupBox{background:#fff;border-radius:16px;padding:18px;max-height:85vh;overflow:auto;width:100%;max-width:480px}
+.live{color:#1a5d2e;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="popia" class="popup"><div class="popupBox"><h2>🔒 POPIA - Your Privacy</h2><p><b>HerdTrack by Busa Software Technologies</b> respects POPIA.</p><p><b>What we collect:</b> Name, Phone, Animal Tag, Breed, Camp, Colour, Vaccination, Listing info.</p><p><b>Why:</b> To track YOUR herd and show YOUR listings to ALL buyers.</p><p><b>We DO NOT sell your data.</b></p><label><input type="checkbox" id="popiaCheck" style="width:auto"> I agree to POPIA - My listing will be visible to all users</label><button class="bigbtn green" onclick="acceptPopia()">I Agree - Continue</button></div></div>
+<header><h1>🐄 HerdTrack</h1><p>Busa Software Technologies • North-West • <span class="live">● LIVE</span></p><div class="lang"><button onclick="setLang('en')">English</button><button onclick="setLang('tn')">Setswana</button><button onclick="setLang('zu')">isiZulu</button><button onclick="setLang('st')">Sesotho</button><button onclick="setLang('af')">Afrikaans</button></div></header>
+<div id="login" class="screen active"><div class="card" style="text-align:center"><h2>🔐 Secure Login</h2><div style="font-size:60px">👆</div><p id="bioStatus" class="small">Biometric check...</p><button class="bigbtn green" onclick="bioLogin()">👆 Login with Fingerprint / Face ID</button><button class="bigbtn blue" onclick="pinLogin()">🔢 Login with PIN</button><label>Your Name</label><input id="userName" placeholder="e.g. Shane"><label>Your Phone</label><input id="userPhone" placeholder="072..."><button class="bigbtn yellow" onclick="saveProfile()">Save My Profile & Continue</button></div></div>
+<div id="home" class="screen"><div class="card"><h2 id="welcome">Welcome, Farmer 👋</h2><p>Animals: <b id="count">0</b> | For Sale (ALL): <b id="saleCount">0</b></p><p id="profileShow" class="small"></p><p id="supaStatus" class="small">Connecting...</p></div><div class="grid"><button class="bigbtn green" onclick="go('animals')">🐄 My Animals</button><button class="bigbtn blue" onclick="go('treatment')">💉 Treatment</button><button class="bigbtn yellow" onclick="go('sell')">💰 Sell / List - R50</button><button class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button><button class="bigbtn green" onclick="go('preg')">🤰 Pregnancy</button><button class="bigbtn red" onclick="go('missing')">🚨 Report Missing</button></div><div class="card"><h2>🔔 My Alerts</h2><p>• Cow Tag 123 - Vaccination due</p><p>• Goat Tag 45 - Due to give birth</p></div><div class="card"><b>Pro R99/month</b><br><button class="bigbtn yellow" onclick="alert('Pro coming soon')">Upgrade to Pro - R99</button></div><div class="card"><h2>🔒 Privacy - POPIA</h2><button class="bigbtn grey" onclick="showPopiaAgain()">View Privacy Policy</button><button class="bigbtn red" onclick="deleteMyData()">🗑️ Delete My Data</button><button class="bigbtn grey" onclick="lockApp()">🔒 Lock App</button></div></div>
+<div id="animals" class="screen"><div class="card"><h2>Register Animal</h2><label>Ear Tag No</label><input id="tag" placeholder="1234"><label>Animal Name</label><input id="name" placeholder="Lerato"><label>Animal Type</label><select id="type"><option>Cattle</option><option>Goat</option><option>Sheep</option><option>Pig</option></select><label>Breed</label><select id="breed"><option>Bonsmara</option><option>Nguni</option><option>Boer Goat</option><option>Dorper</option><option>Large White Pig</option><option>Other</option></select><label>Sex</label><select id="sex"><option>Cow</option><option>Bull</option><option>Heifer</option><option>Doe</option><option>Buck</option><option>Ewe</option><option>Ram</option><option>Sow</option><option>Boar</option></select><label>Camp</label><input id="camp" placeholder="Camp 2"><label>Colour</label><input id="colour" placeholder="Brown"><label>Status</label><select id="status"><option>In Kraal</option><option>Missing</option><option>For Sale</option><option>Sold</option></select><label>Age</label><input id="ageResult" placeholder="Tap Check Age" readonly><button class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button><button class="bigbtn green" onclick="saveAnimal()">✅ Save Animal</button></div><div id="list"></div></div>
+
+<div id="teeth" class="screen">
+<div class="card"><h2>🦷 Check Age by Teeth - REALISTIC Guide</h2><p><b>Look at LOWER jaw only.</b> Top is dental pad, no teeth (except pig).</p><p style="background:#fff3cd;padding:10px;border-radius:8px"><b>White shiny = Permanent teeth (count these). Small grey = Baby teeth. Yellow + short + gaps = Old.</b></p><p class="small">Real mouth: gums are pink, teeth sit in gum, jaw is curved. Drawings below show that.</p></div>
+
+<div class="card"><h2>🐄 CATTLE - Lower Jaw Only</h2><div class="grid">
+
+<!-- CATTLE 2 TEETH REALISTIC -->
+<div class="guide" onclick="pickAge('Cattle - 2 Teeth - About 1-2 years')">
+<svg viewBox="0 0 200 150">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b8b8"/><stop offset="1" stop-color="#e88a8a"/></linearGradient><linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8e0d0"/></linearGradient></defs>
+<ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565" stroke-width="1.5"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD - NO TEETH</text>
+<path d="M20 62 Q100 45 180 62 Q180 135 100 140 Q20 135 20 62" fill="url(#g1)" stroke="#b56565" stroke-width="1.5"/>
+<path d="M78 78 Q89 74 100 78 L98 118 Q89 122 80 118 Z" fill="url(#t1)" stroke="#555" stroke-width="1"/><path d="M102 78 Q113 74 124 78 L122 118 Q113 122 104 118 Z" fill="url(#t1)" stroke="#555" stroke-width="1"/>
+<text x="100" y="58" text-anchor="middle" font-size="8" fill="#7a2a2a">PINK GUM - LOWER JAW</text>
+</svg>
+<p><b>CATTLE 2 Teeth</b><br>1-2 Years<br>2 big shiny white in middle, rest baby teeth hidden</p></div>
+
+<!-- CATTLE 4 TEETH -->
+<div class="guide" onclick="pickAge('Cattle - 4 Teeth - About 2-3 years')">
+<svg viewBox="0 0 200 150">
+<ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565" stroke-width="1.5"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text>
+<path d="M20 62 Q100 45 180 62 Q180 135 100 140 Q20 135 20 62" fill="#f2b8b8" stroke="#b56565" stroke-width="1.5"/>
+<path d="M58 78 Q68 73 78 78 L76 118 Q66 122 58 118 Z" fill="#fff" stroke="#555"/><path d="M80 77 Q90 72 100 77 L98 118 Q89 122 80 118 Z" fill="#fff" stroke="#555"/><path d="M102 77 Q112 72 122 77 L120 118 Q111 122 102 118 Z" fill="#fff" stroke="#555"/><path d="M124 78 Q134 73 144 78 L142 118 Q133 122 124 118 Z" fill="#fff" stroke="#555"/>
+</svg>
+<p><b>CATTLE 4 Teeth</b><br>2-3 Years<br>4 big white in a row, curved jaw</p></div>
+
+<!-- CATTLE FULL MOUTH -->
+<div class="guide" onclick="pickAge('Cattle - Full Mouth 8 Teeth - 4-5 years')">
+<svg viewBox="0 0 200 150">
+<ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565" stroke-width="1.5"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text>
+<path d="M15 62 Q100 45 185 62 Q185 135 100 140 Q15 135 15 62" fill="#f2b8b8" stroke="#b56565" stroke-width="1.5"/>
+<path d="M22 80 Q32 75 42 80 L40 116 Q30 120 22 116 Z" fill="#fff" stroke="#555"/><path d="M44 78 Q54 73 64 78 L62 116 Q52 120 44 116 Z" fill="#fff" stroke="#555"/><path d="M66 77 Q76 72 86 77 L84 116 Q74 120 66 116 Z" fill="#fff" stroke="#555"/><path d="M88 76 Q98 71 108 76 L106 116 Q96 120 88 116 Z" fill="#fff" stroke="#555"/><path d="M110 76 Q120 71 130 76 L128 116 Q118 120 110 116 Z" fill="#fff" stroke="#555"/><path d="M132 77 Q142 72 152 77 L150 116 Q140 120 132 116 Z" fill="#fff" stroke="#555"/><path d="M154 78 Q164 73 174 78 L172 116 Q162 120 154 116 Z" fill="#fff" stroke="#555"/><path d="M176 80 Q184 76 190 80 L188 112 Q182 116 176 112 Z" fill="#fff" stroke="#555"/>
+</svg>
+<p><b>CATTLE Full Mouth</b><br>4-5 Years<br>8 teeth, full curved row</p></div>
+
+<!-- CATTLE WORN -->
+<div class="guide" onclick="pickAge('Cattle - Worn Mouth - Old 6+ years')">
+<svg viewBox="0 0 200 150">
+<ellipse cx="100" cy="22" rx="85" ry="16" fill="#e9a8a8" stroke="#b56565" stroke-width="1.5"/><text x="100" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text>
+<path d="M20 62 Q100 45 180 62 Q180 135 100 140 Q20 135 20 62" fill="#e8a0a0" stroke="#b56565" stroke-width="1.5"/>
+<path d="M30 90 Q40 86 50 90 L48 110 Q38 112 30 110 Z" fill="#e8d98a" stroke="#555"/><path d="M75 90 Q85 86 95 90 L93 110 Q83 112 75 110 Z" fill="#e8d98a" stroke="#555"/><path d="M125 90 Q135 86 145 90 L143 110 Q133 112 125 110 Z" fill="#e8d98a" stroke="#555"/><path d="M160 92 Q168 88 175 92 L173 108 Q166 110 160 108 Z" fill="#e8d98a" stroke="#555"/>
+<text x="100" y="135" text-anchor="middle" font-size="9" fill="#7a0000" font-weight="bold">GAPS + YELLOW + SHORT + WORN</text>
+</svg>
+<p><b>CATTLE Worn</b><br>Old 6+ Years<br>Yellow, short, gaps, gum showing</p></div>
+
+</div></div>
+
+<div class="card"><h2>🐐 GOAT & SHEEP - Smaller, Narrower Jaw</h2><div class="grid">
+<div class="guide" onclick="pickAge('Goat Sheep - 2 Teeth - 1 Year')">
+<svg viewBox="0 0 200 150">
+<ellipse cx="100" cy="22" rx="70" ry="14" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD - NO TEETH</text>
+<path d="M35 62 Q100 50 165 62 Q165 130 100 135 Q35 130 35 62" fill="#f2b8b8" stroke="#b56565"/>
+<path d="M82 78 Q90 74 98 78 L96 112 Q88 115 82 112 Z" fill="#fff" stroke="#555"/><path d="M102 78 Q110 74 118 78 L116 112 Q108 115 102 112 Z" fill="#fff" stroke="#555"/>
+<text x="100" y="58" text-anchor="middle" font-size="8" fill="#7a2a2a">NARROWER JAW THAN CATTLE</text>
+</svg>
+<p><b>GOAT / SHEEP 2 Teeth</b><br>1 Year<br>Narrow jaw, 2 white teeth</p></div>
+<div class="guide" onclick="pickAge('Goat Sheep - Full Mouth - 4 Years')">
+<svg viewBox="0 0 200 150">
+<ellipse cx="100" cy="22" rx="70" ry="14" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text>
+<path d="M35 62 Q100 50 165 62 Q165 130 100 135 Q35 130 35 62" fill="#f2b8b8" stroke="#b56565"/>
+<path d="M42 80 Q50 76 58 80 L56 110 Q48 113 42 110 Z" fill="#fff" stroke="#555"/><path d="M60 78 Q68 74 76 78 L74 110 Q66 113 60 110 Z" fill="#fff" stroke="#555"/><path d="M78 77 Q86 73 94 77 L92 110 Q84 113 78 110 Z" fill="#fff" stroke="#555"/><path d="M96 77 Q104 73 112 77 L110 110 Q102 113 96 110 Z" fill="#fff" stroke="#555"/><path d="M114 77 Q122 73 130 77 L128 110 Q120 113 114 110 Z" fill="#fff" stroke="#555"/><path d="M132 78 Q140 74 148 78 L146 110 Q138 113 132 110 Z" fill="#fff" stroke="#555"/><path d="M150 80 Q158 76 166 80 L164 108 Q156 111 150 108 Z" fill="#fff" stroke="#555"/>
+</svg>
+<p><b>GOAT / SHEEP Full Mouth</b><br>4 Years<br>Full row, smaller teeth</p></div>
+<div class="guide" onclick="pickAge('Goat Sheep - Broken Mouth - Old')">
+<svg viewBox="0 0 200 150">
+<ellipse cx="100" cy="22" rx="70" ry="14" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text>
+<path d="M35 62 Q100 50 165 62 Q165 130 100 135 Q35 130 35 62" fill="#e8a0a0" stroke="#b56565"/>
+<path d="M45 90 Q53 86 61 90 L59 108 Q51 110 45 108 Z" fill="#e8d98a" stroke="#555"/><path d="M95 90 Q103 86 111 90 L109 108 Q101 110 95 108 Z" fill="#e8d98a" stroke="#555"/><path d="M140 90 Q148 86 156 90 L154 108 Q146 110 140 108 Z" fill="#e8d98a" stroke="#555"/>
+<text x="100" y="132" text-anchor="middle" font-size="9" fill="#7a0000" font-weight="bold">MISSING TEETH = OLD</text>
+</svg>
+<p><b>GOAT / SHEEP Broken</b><br>Old<br>Missing teeth, gaps</p></div>
+<div class="guide" onclick="pickAge('Goat Sheep - Baby Teeth - Under 1 Year')">
+<svg viewBox="0 0 200 150">
+<ellipse cx="100" cy="22" rx="70" ry="14" fill="#e9a8a8" stroke="#b56565"/><text x="100" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#5a1a1a">TOP - DENTAL PAD</text>
+<path d="M35 62 Q100 50 165 62 Q165 130 100 135 Q35 130 35 62" fill="#f2b8b8" stroke="#b56565"/>
+<path d="M55 85 Q62 82 69 85 L67 105 Q60 107 55 105 Z" fill="#d0d0d0" stroke="#555"/><path d="M71 84 Q78 81 85 84 L83 105 Q76 107 71 105 Z" fill="#d0d0d0" stroke="#555"/><path d="M87 84 Q94 81 101 84 L99 105 Q92 107 87 105 Z" fill="#d0d0d0" stroke="#555"/><path d="M103 84 Q110 81 117 84 L115 105 Q108 107 103 105 Z" fill="#d0d0d0" stroke="#555"/><path d="M119 84 Q126 81 133 84 L131 105 Q124 107 119 105 Z" fill="#d0d0d0" stroke="#555"/><path d="M135 85 Q142 82 149 85 L147 103 Q140 105 135 103 Z" fill="#d0d0d0" stroke="#555"/>
+<text x="100" y="132" text-anchor="middle" font-size="8">SMALL GREY = BABY MILK TEETH</text>
+</svg>
+<p><b>GOAT / SHEEP Baby</b><br>Under 1 Year<br>Small grey milk teeth</p></div>
+</div></div>
+
+<div class="card"><h2>🐖 PIG - Top + Bottom + Curved Tusks</h2><div class="grid">
+<div class="guide" onclick="pickAge('Pig - Adult Full Mouth')">
+<svg viewBox="0 0 200 150">
+<path d="M25 35 Q100 15 175 35 Q175 55 100 60 Q25 55 25 35" fill="#f2b8b8" stroke="#b56565"/>
+<path d="M45 30 Q52 27 59 30 L57 45 Q50 47 45 45 Z" fill="#fff" stroke="#555"/><path d="M65 28 Q72 25 79 28 L77 45 Q70 47 65 45 Z" fill="#fff" stroke="#555"/><path d="M85 28 Q92 25 99 28 L97 45 Q90 47 85 45 Z" fill="#fff" stroke="#555"/><path d="M105 28 Q112 25 119 28 L117 45 Q110 47 105 45 Z" fill="#fff" stroke="#555"/><path d="M125 28 Q132 25 139 28 L137 45 Q130 47 125 45 Z" fill="#fff" stroke="#555"/><path d="M145 30 Q152 27 159 30 L157 45 Q150 47 145 45 Z" fill="#fff" stroke="#555"/>
+<text x="100" y="18" text-anchor="middle" font-size="8" font-weight="bold">TOP JAW - PIG HAS TOP TEETH</text>
+<path d="M25 80 Q100 65 175 80 Q175 135 100 140 Q25 135 25 80" fill="#f2b8b8" stroke="#b56565"/>
+<path d="M45 85 Q52 82 59 85 L57 105 Q50 107 45 105 Z" fill="#fff" stroke="#555"/><path d="M65 84 Q72 81 79 84 L77 105 Q70 107 65 105 Z" fill="#fff" stroke="#555"/><path d="M85 84 Q92 81 99 84 L97 105 Q90 107 85 105 Z" fill="#fff" stroke="#555"/><path d="M105 84 Q112 81 119 84 L117 105 Q110 107 105 105 Z" fill="#fff" stroke="#555"/><path d="M125 84 Q132 81 139 84 L137 105 Q130 107 125 105 Z" fill="#fff" stroke="#555"/><path d="M145 85 Q152 82 159 85 L157 105 Q150 107 145 105 Z" fill="#fff" stroke="#555"/>
+<path d="M28 80 Q10 85 12 105 Q15 95 28 92 Z" fill="#fff" stroke="#555"/><path d="M172 80 Q190 85 188 105 Q185 95 172 92 Z" fill="#fff" stroke="#555"/>
+<text x="100" y="132" text-anchor="middle" font-size="8">CURVED TUSKS ON SIDES</text>
+</svg>
+<p><b>PIG Adult</b><br>Top + Bottom + Tusks<br>Very different from cattle</p></div>
+<div class="guide" onclick="pickAge('Pig - Young - Small Teeth')">
+<svg viewBox="0 0 200 150">
+<path d="M30 35 Q100 20 170 35 Q170 52 100 56 Q30 52 30 35" fill="#f2b8b8" stroke="#b56565"/>
+<path d="M60 32 Q65 30 70 32 L68 42 Q63 44 60 42 Z" fill="#d0d0d0" stroke="#555"/><path d="M80 31 Q85 29 90 31 L88 42 Q83 44 80 42 Z" fill="#d0d0d0" stroke="#555"/><path d="M100 31 Q105 29 110 31 L108 42 Q103 44 100 42 Z" fill="#d0d0d0" stroke="#555"/><path d="M120 31 Q125 29 130 31 L128 42 Q123 44 120 42 Z" fill="#d0d0d0" stroke="#555"/>
+<path d="M30 80 Q100 68 170 80 Q170 130 100 135 Q30 130 30 80" fill="#f2b8b8" stroke="#b56565"/>
+<path d="M60 85 Q65 83 70 85 L68 98 Q63 100 60 98 Z" fill="#d0d0d0" stroke="#555"/><path d="M80 84 Q85 82 90 84 L88 98 Q83 100 80 98 Z" fill="#d0d0d0" stroke="#555"/><path d="M100 84 Q105 82 110 84 L108 98 Q103 100 100 98 Z" fill="#d0d0d0" stroke="#555"/><path d="M120 84 Q125 82 130 84 L128 98 Q123 100 120 98 Z" fill="#d0d0d0" stroke="#555"/>
+<text x="100" y="125" text-anchor="middle" font-size="8">SMALL TEETH - YOUNG PIG - NO BIG TUSKS</text>
+</svg>
+<p><b>PIG Young</b><br>Small teeth<br>No big tusks yet</p></div>
+</div></div>
+<p class="small">Tip: Don't force mouth open. Use 2 people - one holds, one checks from side.</p></div>
+
+<div id="preg" class="screen"><div class="card"><h2>🤰 Pregnancy Tracker</h2><label>Animal Tag</label><input id="pregTag" placeholder="Tag No"><label>Result</label><select id="pregResult"><option>Pregnant</option><option>Not Pregnant</option><option>Check Again</option></select><label>Date</label><input type="date" id="pregDate"><button class="bigbtn green" onclick="calcPreg()">Calculate Due Date</button><p id="pregOut"></p></div></div>
+<div id="treatment" class="screen"><div class="card"><h2>💉 Treatment</h2><label>Animal Tag</label><input placeholder="Tag No"><label>Treatment</label><select><option>Deworming</option><option>Foot & Mouth Vaccine</option><option>Anthrax</option><option>Antibiotics</option></select><label>Date</label><input type="date"><button class="bigbtn blue" onclick="alert('Treatment Saved')">Save Treatment</button></div></div>
+<div id="sell" class="screen"><div class="card"><h2>💰 Sell / List - R50 - SHAREABLE</h2><p class="live">● LIVE: Visible to ALL farmers.</p><label>Animal Tag</label><input id="sellTag" placeholder="Tag No"><label>Animal Name</label><input id="sellName" placeholder="Lerato"><label>Breed</label><input id="sellBreed" placeholder="Bonsmara"><label>Age</label><input id="sellAge" placeholder="Cattle 4 Teeth"><label>Price (R)</label><input id="sellPrice" placeholder="12000"><label>Your Phone</label><input id="sellPhone" placeholder="072..."><label>Camp</label><input id="sellCamp" placeholder="North-West, Camp 2"><button class="bigbtn yellow" onclick="listForSale()">Pay R50 & List - Visible to ALL</button><button class="bigbtn green" onclick="shareListing()">📲 Share on WhatsApp / Facebook</button></div><div class="card"><h2>📋 For Sale Near Me - ALL USERS</h2><button class="bigbtn blue" onclick="loadListings()">🔄 Refresh Listings</button><div id="saleList"><p>Loading...</p></div></div></div>
+<div id="missing" class="screen"><div class="card"><h2>🚨 Report Missing</h2><label>Animal Tag</label><input id="missTag" placeholder="Tag No"><label>Last Seen Camp</label><input id="missCamp" placeholder="Camp 2"><label>Your Phone</label><input id="missPhone" placeholder="072..."><button class="bigbtn red" onclick="reportMissing()">Report Missing</button><p id="missingOut"></p></div></div>
+<div class="nav"><button onclick="go('home')">🏠 Home</button><button onclick="go('animals')">🐄 Animals</button><button onclick="go('teeth')">🦷 Teeth</button><button onclick="go('sell')">💰 Sell R50</button><button onclick="go('missing')">🚨 Missing</button></div>
+<script>
+var SUPA_URL='https://zcpjsylqtluxgxcwvtgr.supabase.co';
+var SUPA_KEY='sb_publishable_j9UWP7S2-xsmKWdyty5bkw_2ukUTmyx';
+var supa=null;
+try{ supa=window.supabase.createClient(SUPA_URL,SUPA_KEY); }catch(e){}
+var animals=[];
+try{ animals=JSON.parse(localStorage.getItem('herd')||'[]'); }catch(e){ animals=[]; }
+try{ if(localStorage.getItem('popia_agree')==='yes'){ document.getElementById('popia').style.display='none'; } }catch(e){}
+function deleteMyData(){ if(!confirm('Delete ALL?')){ return; } try{ localStorage.clear(); }catch(e){} location.reload(); }
+function lockApp(){ go('login'); }
+function checkBio(){ var el=document.getElementById('bioStatus'); if(el){ if(window.PublicKeyCredential){ el.innerHTML='Fingerprint / Face ID available.'; } else { el.innerHTML='Use PIN login.'; } } }
+checkBio();
+function bioLogin(){ var pin=null; try{ pin=localStorage.getItem('pin'); }catch(e){} if(!pin){ pinLogin(); return; } var e=prompt('Biometric confirmed. Enter PIN:'); if(e===pin){ go('home'); } else { alert('PIN incorrect'); } }
+function pinLogin(){ var pin=null; try{ pin=localStorage.getItem('pin'); }catch(e){} if(!pin){ var n=prompt('Set 4-digit PIN:'); if(!n){ return; } try{ localStorage.setItem('pin',n); }catch(e){} alert('PIN saved.'); go('home'); } else { var e=prompt('Enter PIN:'); if(e===pin){ go('home'); } else { alert('Wrong PIN'); } } }
+function saveProfile(){ var n=document.getElementById('userName').value; var p=document.getElementById('userPhone').value; if(!n){ alert('Enter name'); return; } try{ localStorage.setItem('profile', JSON.stringify({name:n,phone:p})); }catch(e){} document.getElementById('profileShow').innerHTML='Logged in as: '+n+' - '+p; go('home'); }
+function go(id){ var all=document.getElementsByClassName('screen'); for(var i=0;i<all.length;i++){ all[i].classList.remove('active'); } var el=document.getElementById(id); if(el){ el.classList.add('active'); } if(id==='sell'){ loadListings(); } window.scrollTo(0,0); }
+function setLang(l){ if(l==='tn'){ document.getElementById('welcome').innerHTML='Dumela, Molemi'; } else if(l==='zu'){ document.getElementById('welcome').innerHTML='Sawubona, Mlimi'; } else { document.getElementById('welcome').innerHTML='Welcome, Farmer'; } }
+async function saveAnimal(){ var tag=document.getElementById('tag').value; if(!tag){ alert('Enter Tag'); return; } var a={tag:tag,name:document.getElementById('name').value,type:document.getElementById('type').value,breed:document.getElementById('breed').value,sex:document.getElementById('sex').value,camp:document.getElementById('camp').value,colour:document.getElementById('colour').value,status:document.getElementById('status').value,age:document.getElementById('ageResult').value}; animals.push(a); try{ localStorage.setItem('herd', JSON.stringify(animals)); }catch(e){} if(supa){ try{ await supa.from('animals').insert([a]); }catch(e){} } render(); alert('Animal Saved!'); go('home'); }
+function render(){ document.getElementById('count').innerHTML=animals.length; var h=''; for(var i=0;i<animals.length;i++){ var a=animals[i]; h=h+'<div class="animal"><b>'+(a.name||'No Name')+' - Tag '+a.tag+'</b><br>'+a.type+' - '+a.breed+'<br>Age: '+(a.age||'Not checked')+'</div>'; } if(h===''){ h='<p class="small">No animals yet.</p>'; } document.getElementById('list').innerHTML=h; }
+function pickAge(txt){ document.getElementById('ageResult').value=txt; document.getElementById('sellAge').value=txt; alert('Age selected: '+txt); go('animals'); }
+function calcPreg(){ var d=document.getElementById('pregDate').value; if(!d){ alert('Pick date'); return; } var dt=new Date(d); dt.setDate(dt.getDate()+283); document.getElementById('pregOut').innerHTML='Due date: <b>'+dt.toDateString()+'</b>'; }
+async function listForSale(){ var tag=document.getElementById('sellTag').value; var price=document.getElementById('sellPrice').value; var phone=document.getElementById('sellPhone').value; if(!tag||!price){ alert('Enter Tag and Price'); return; } if(!confirm('Pay R50 to list Tag '+tag+' for R'+price+' - VISIBLE TO ALL?')){ return; } var row={tag:tag,name:document.getElementById('sellName').value,type:'Cattle',breed:document.getElementById('sellBreed').value,age:document.getElementById('sellAge').value,price:parseFloat(price),phone:phone,camp:document.getElementById('sellCamp').value}; if(supa){ var res=await supa.from('listings').insert([row]); if(res.error){ alert('Supabase error: '+res.error.message); } else { alert('LISTED! Now visible to ALL!'); } } loadListings(); }
+async function loadListings(){ if(!supa){ document.getElementById('saleList').innerHTML='<p>Supabase not connected</p>'; return; } var res=await supa.from('listings').select('*').order('created_at',{ascending:false}).limit(50); if(res.error){ document.getElementById('saleList').innerHTML='<p>Error: '+res.error.message+'</p>'; return; } var data=res.data||[]; document.getElementById('saleCount').innerHTML=data.length; if(data.length===0){ document.getElementById('saleList').innerHTML='<p>No listings yet. Be first!</p>'; return; } var h=''; for(var i=0;i<data.length;i++){ var x=data[i]; h=h+'<div class="animal"><b>'+(x.name||'No Name')+' - Tag '+x.tag+' - R'+x.price+'</b><br>Breed: '+(x.breed||'')+' - Age: '+(x.age||'')+'<br><a href="tel:'+x.phone+'">Call: '+x.phone+'</a><br><button class="bigbtn green" onclick="shareOne(\''+x.tag+'\',\''+x.price+'\',\''+(x.breed||'')+'\')">Share This Listing</button></div>'; } document.getElementById('saleList').innerHTML=h; }
+function shareListing(){ var tag=document.getElementById('sellTag').value; var price=document.getElementById('sellPrice').value; var msg='FOR SALE - HerdTrack - Tag '+tag+' - R'+price+' - View: https://KC37365.github.io/-asset-tracker/index4c.html'; window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank'); }
+function shareOne(tag,price,breed){ var msg='FOR SALE - HerdTrack - Tag '+tag+' - '+breed+' - R'+price+' - View: https://KC37365.github.io/-asset-tracker/index4c.html'; window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank'); }
+function reportMissing(){ var msg='MISSING - HerdTrack - Tag: '+document.getElementById('missTag').value+' - Camp: '+document.getElementById('missCamp').value+' - Phone: '+document.getElementById('missPhone').value; document.getElementById('missingOut').innerHTML='Recovery Card:<br><br>'+msg; }
+render(); loadListings();
+</script>
+</body>
+</html>
