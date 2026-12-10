@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HerdTrack - SECURE - 11 Languages</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box} body{font-family:Arial,sans-serif;margin:0;background:#f4f6f4;color:#222}
+header{background:#1a5632;color:#fff;padding:14px;text-align:center}
+.langs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px;background:#fff}
+.langs button{border:1px solid #1a5632;background:#fff;color:#1a5632;padding:7px 11px;border-radius:20px;cursor:pointer;font-size:12px}
+.langs button.active{background:#1a5632;color:#fff}
+.card{background:#fff;margin:12px;padding:16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button.main{width:100%;padding:13px;background:#1a5632;color:#fff;border:0;border-radius:8px;font-size:16px;cursor:pointer;margin-top:8px}
+button.gold{width:100%;padding:13px;background:#f2a900;color:#000;border:0;border-radius:8px;font-size:16px;cursor:pointer;margin-top:8px;font-weight:bold}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
+.nav button{flex:1;padding:12px;border:0;background:#fff;cursor:pointer;font-size:13px}
+.hidden{display:none} .small{font-size:13px;color:#666} .success{color:green} .error{color:red}
+.badge{display:inline-block;background:#e8f5e9;color:#1a5632;padding:4px 10px;border-radius:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header><h2 style="margin:0">🐄 HerdTrack</h2><div class="small" style="color:#fff" id="t_subtitle">Secure Livestock Tracker - South Africa</div></header>
+
+<div class="langs">
+<button onclick="setLang('en')" id="b-en" class="active">English</button>
+<button onclick="setLang('zu')" id="b-zu">isiZulu</button>
+<button onclick="setLang('xh')" id="b-xh">isiXhosa</button>
+<button onclick="setLang('af')" id="b-af">Afrikaans</button>
+<button onclick="setLang('st')" id="b-st">Sesotho</button>
+<button onclick="setLang('tn')" id="b-tn">Setswana</button>
+<button onclick="setLang('nso')" id="b-nso">Sepedi</button>
+<button onclick="setLang('ts')" id="b-ts">Xitsonga</button>
+<button onclick="setLang('ss')" id="b-ss">siSwati</button>
+<button onclick="setLang('ve')" id="b-ve">Tshivenda</button>
+<button onclick="setLang('nr')" id="b-nr">isiNdebele</button>
+</div>
+
+<div id="authBox" class="card">
+<h3 id="t_loginTitle">🔒 Secure Login</h3>
+<p class="small" id="t_loginSub">Email + Password only. No PIN bypass. Verify email to login.</p>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button class="main" onclick="doLogin()" id="t_loginBtn">Login</button>
+<button class="gold" onclick="doSignup()" id="t_signupBtn">Sign Up - Create Account</button>
+<p id="authMsg"></p>
+<p class="small" id="t_authNote">After Sign Up, check your email to verify. Then Login.</p>
+</div>
+
+<div id="appBox" class="hidden">
+<div class="card"><span id="userInfo"></span> <span class="badge" id="planBadge">FREE Plan</span>
+<p><span id="t_animals">Animals</span>: <b id="animalCount">0</b> | <span id="t_listings">Listings</span>: <b id="listingCount">0</b></p>
+<button onclick="doLogout()" id="t_logout">Logout</button></div>
+<div id="page-home" class="card"><h3 id="t_welcome">Welcome to HerdTrack</h3><p id="t_welcomeText">Track your animals, list for sale, and sell to verified buyers. Secure for all South African farmers.</p><button class="main" onclick="showPage('sell')" id="t_sellBtn">Sell / List - R50</button><button class="gold" onclick="goPro()" id="t_proBtn">Go PRO - R99 / month - Unlimited Listings</button></div>
+<div id="page-animals" class="card hidden"><h3 id="t_myAnimals">My Animals</h3><input id="animalTag" placeholder="Tag Number e.g. A001"><select id="animalType"><option>Cattle</option><option>Sheep</option><option>Goat</option><option>Pig</option><option>Chicken</option></select><input id="animalBreed" placeholder="Breed"><button class="main" onclick="addAnimal()" id="t_addAnimal">Add Animal</button><div id="animalList"></div></div>
+<div id="page-sell" class="card hidden"><h3 id="t_sellTitle">Sell / List Animal - R50</h3><p class="small" id="t_sellNote">FREE user: Pay R50 per listing. PRO: Unlimited free listings.</p><input id="sellTitle" placeholder="Title e.g. Healthy Boer Goat"><input id="sellPrice" type="number" placeholder="Price R"><textarea id="sellDesc" placeholder="Description"></textarea><button class="main" onclick="createListing()" id="t_listBtn">List for Sale - Pay R50</button><div id="myListings"></div></div>
+<div id="page-market" class="card hidden"><h3 id="t_market">Marketplace</h3><div id="marketList"></div></div>
+<div style="height:70px"></div></div>
+<div class="nav hidden" id="bottomNav"><button onclick="showPage('home')">🏠 Home</button><button onclick="showPage('animals')">🐄 Animals</button><button onclick="showPage('sell')">💰 Sell</button><button onclick="showPage('market')">🛒 Market</button></div>
+
+<script>
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser=null, currentPlan='FREE';
+const T = {
+en:{subtitle:"Secure Livestock Tracker - South Africa",loginTitle:"🔒 Secure Login",loginSub:"Email + Password only. No PIN bypass. Verify email to login.",loginBtn:"Login",signupBtn:"Sign Up - Create Account",authNote:"After Sign Up, check your email to verify. Then Login.",animals:"Animals",listings:"Listings",logout:"Logout",welcome:"Welcome to HerdTrack",welcomeText:"Track your animals, list for sale, and sell to verified buyers.",sellBtn:"Sell / List - R50",proBtn:"Go PRO - R99 / month - Unlimited Listings",myAnimals:"My Animals",addAnimal:"Add Animal",sellTitle:"Sell / List Animal - R50",sellNote:"FREE user: Pay R50 per listing. PRO: Unlimited free listings.",listBtn:"List for Sale - Pay R50",market:"Marketplace"},
+zu:{subtitle:"Ukulandelela Imfuyo Evikelekile - eNingizimu Afrika",loginTitle:"🔒 Ukungena Okuvikelekile",loginSub:"I-imeyili + Iphasiwedi kuphela. Akukho PIN.",loginBtn:"Ngena",signupBtn:"Bhalisa - Dala I-akhawunti",authNote:"Ngemuva kokubhalisa, hlola i-imeyili yakho.",animals:"Izilwane",listings:"Uhlu",logout:"Phuma",welcome:"Siyakwamukela ku-HerdTrack",welcomeText:"Landela izilwane zakho, thengisa kubathengi abaqinisekisiwe.",sellBtn:"Thengisa / Faka Uhlu - R50",proBtn:"Iya ku-PRO - R99 / ngenyanga",myAnimals:"Izilwane Zami",addAnimal:"Engeza Isilwane",sellTitle:"Thengisa / Faka Isilwane - R50",sellNote:"Umsebenzisi WAMAHHALA: Khokha R50 ngohlu.",listBtn:"Faka Uhlu - Khokha R50",market:"Imakethe"},
+xh:{subtitle:"Ukulandelela Imfuyo Ekhuselekileyo - eMzantsi Afrika",loginTitle:"🔒 Ukungena Okukhuselekileyo",loginSub:"I-imeyili + Iphasiwedi kuphela. Akukho PIN.",loginBtn:"Ngena",signupBtn:"Bhalisa - Yenza I-akhawunti",authNote:"Emva kokubhalisa, jonga i-imeyili yakho.",animals:"Izilwanyana",listings:"Uluhlu",logout:"Phuma",welcome:"Wamkelekile kwi-HerdTrack",welcomeText:"Landela izilwanyana zakho, thengisa kubathengi abaqinisekisiweyo.",sellBtn:"Thengisa / Faka Uluhlu - R50",proBtn:"Yiya ku-PRO - R99 / ngenyanga",myAnimals:"Izilwanyana Zam",addAnimal:"Yongeza Isilwanyana",sellTitle:"Thengisa / Faka Isilwanyana - R50",sellNote:"Umsebenzisi WAMAHHALA: Hlawula R50 ngoluhlu.",listBtn:"Faka Uluhlu - Hlawula R50",market:"Imarike"},
+af:{subtitle:"Veilige Lewendehawe Spoorder - Suid-Afrika",loginTitle:"🔒 Veilige Aanmelding",loginSub:"Slegs E-pos + Wagwoord. Geen PIN omseiling nie.",loginBtn:"Teken In",signupBtn:"Registreer - Skep Rekening",authNote:"Na registrasie, kontroleer jou e-pos.",animals:"Diere",listings:"Lysinskrywings",logout:"Teken Uit",welcome:"Welkom by HerdTrack",welcomeText:"Volg jou diere, verkoop aan geverifieerde kopers.",sellBtn:"Verkoop / Lys - R50",proBtn:"Gaan PRO - R99 / maand",myAnimals:"My Diere",addAnimal:"Voeg Dier By",sellTitle:"Verkoop / Lys Dier - R50",sellNote:"GRATIS gebruiker: Betaal R50 per lysinskrywing.",listBtn:"Lys te Koop - Betaal R50",market:"Markplein"},
+st:{subtitle:"Mohlokomedi wa Diphoofolo o Sireletsehileng - Afrika Borwa",loginTitle:"🔒 Ho Kena ho Sireletsehileng",loginSub:"Imeile + Phasewete feela. Ha ho PIN.",loginBtn:"Kena",signupBtn:"Ingolise - Etsa Akhaonto",authNote:"Kamora ho ingolisa, hlahloba imeile ya hao.",animals:"Diphoofolo",listings:"Lethathamo",logout:"Tswa",welcome:"Re a o Amohela ho HerdTrack",welcomeText:"Latela diphoofolo tsa hao, rekisa ho bareki ba netefaditsweng.",sellBtn:"Rekisa / Kenya Lethathamong - R50",proBtn:"Eya ho PRO - R99 / kgwedi",myAnimals:"Diphoofolo tsa Ka",addAnimal:"Kenya Phoofolo",sellTitle:"Rekisa / Kenya Phoofolo - R50",sellNote:"Mosebedisi wa MAHALA: Lefa R50 lethathamong.",listBtn:"Kenya Lethathamong - Lefa R50",market:"Mmaraka"},
+tn:{subtitle:"Go Sala Morago Diphoofolo ka Polokego - Aforika Borwa",loginTitle:"🔒 Go Tsena ka Polokego",loginSub:"Imeile + Phasewete fela. Ga go PIN.",loginBtn:"Tsena",signupBtn:"Ikwadise - Dira Akhaonto",authNote:"Morago ga go ikwadisa, tlhola imeile ya gago.",animals:"Diphoofolo",listings:"Lenaane",logout:"Tswa",welcome:"Re a go Amogela mo HerdTrack",welcomeText:"Sala morago diphoofolo tsa gago, rekisa go bareki ba ba netefaditsweng.",sellBtn:"Rekisa / Tsenya mo Lenaaneng - R50",proBtn:"Ya go PRO - R99 / kgwedi",myAnimals:"Diphoofolo tsa Me",addAnimal:"Tsenya Phoofolo",sellTitle:"Rekisa / Tsenya Phoofolo - R50",sellNote:"Modirisi wa MAHALA: Duela R50 ka lenaane.",listBtn:"Tsenya mo Lenaaneng - Duela R50",market:"Mmaraka"},
+nso:{subtitle:"Go Lata Diruiwa ka Polokego - Afrika Borwa",loginTitle:"🔒 Go Tsena ka Polokego",loginSub:"Imeile + Phasewete fela. Ga go PIN.",loginBtn:"Tsena",signupBtn:"Ingwadise - Dira Akhaonto",authNote:"Ka morago ga go ingwadisa, lebelela imeile ya gago.",animals:"Diruiwa",listings:"Lenaneo",logout:"Tswa",welcome:"Re a go Amogela go HerdTrack",welcomeText:"Lata diruiwa tsa gago, rekisa go bareki ba ba netefaditswego.",sellBtn:"Rekisa / Tsenya Lenaneong - R50",proBtn:"Ya go PRO - R99 / kgwedi",myAnimals:"Diruiwa tsa Ka",addAnimal:"Tsenya Seruiwa",sellTitle:"Rekisa / Tsenya Seruiwa - R50",sellNote:"Mosomisi wa MAHALA: Lefa R50 lenaneong.",listBtn:"Tsenya Lenaneong - Lefa R50",market:"Mmaraka"},
+ts:{subtitle:"Muvalawutivi wa Swifuwo wo Sirheleleka - Afrika Dzonga",loginTitle:"🔒 Ku Nghena loku Sirheleleka",loginSub:"Imeyili + Phasiwedi ntsena. Ku hava PIN.",loginBtn:"Nghena",signupBtn:"Tsarisa - Endla Akhawunti",authNote:"Endzhaku ka ku tsarisa, languta imeyili ya wena.",animals:"Swifuwo",listings:"Nxaxamelo",logout:"Huma",welcome:"Mi Amukeriwile eka HerdTrack",welcomeText:"Landzelerisa swifuwo swa wena, xavisa eka vaxavi lava tiyisisiweke.",sellBtn:"Xavisa / Nghenisa eka Nxaxamelo - R50",proBtn:"Ya eka PRO - R99 / hi nweti",myAnimals:"Swifuwo swa Mina",addAnimal:"Engetela Xifuwo",sellTitle:"Xavisa / Nghenisa Xifuwo - R50",sellNote:"Mutirhisi wa MAHALA: Hakela R50 hi nxaxamelo.",listBtn:"Nghenisa eka Nxaxamelo - Hakela R50",market:"Maraka"},
+ss:{subtitle:"Umlandzeleli Wemfuyo Lovikelekile - INingizimu Afrika",loginTitle:"🔒 Kungena Lokuvikelekile",loginSub:"I-imeyili + Iphasiwedi kuphela. Akukho PIN.",loginBtn:"Ngena",signupBtn:"Bhalisa - Dala I-akhawunti",authNote:"Ngemuva kwekubhalisa, hlola i-imeyili yakho.",animals:"Tifuyo",listings:"Luhlu",logout:"Phuma",welcome:"Siyakwemukela ku-HerdTrack",welcomeText:"Landzelela tifuyo takho, tsengisa kubatsengi labatsinisekisiwe.",sellBtn:"Tsengisa / Faka Luhlu - R50",proBtn:"Ya ku-PRO - R99 / ngenyanga",myAnimals:"Tifuyo Tami",addAnimal:"Engeza Sifuyo",sellTitle:"Tsengisa / Faka Sifuyo - R50",sellNote:"Umsebentisi WAMAHHALA: Khokha R50 ngaluhlu.",listBtn:"Faka Luhlu - Khokha R50",market:"Imakethe"},
+ve:{subtitle:"Mukolombe wa Zwifuwo wo Tsireledzeaho - Afrika Tshipembe",loginTitle:"🔒 U Dzhena ho Tsireledzeaho",loginSub:"Imeili + Phasiwedi fhedzi. A hu na PIN.",loginBtn:"Dzhena",signupBtn:"Nwalisa - Ita Akhaonto",authNote:"Muri ha u nwalisa, sedza imeili yau.",animals:"Zwifuwo",listings:"Muthethe",logout:"Bva",welcome:"Ro ni Amukhela kha HerdTrack",welcomeText:"Tevhela zwifuwo zwau, rengisa kha vharengi vho khwathisedzwaho.",sellBtn:"Rengisa / Isa kha Muthethe - R50",proBtn:"Ya kha PRO - R99 / nga nwedzi",myAnimals:"Zwifuwo Zwanga",addAnimal:"Engedza Tshifuwo",sellTitle:"Rengisa / Isa Tshifuwo - R50",sellNote:"Mushumisi wa MAHALA: Bhadela R50 nga muthethe.",listBtn:"Isa kha Muthethe - Bhadela R50",market:"Mmaraka"},
+nr:{subtitle:"Umlandeli Wefuyo Ophephile - eNingizimu Afrika",loginTitle:"🔒 Ukungena Okuphephile",loginSub:"I-imeyili + Iphasiwedi kuphela. Akukho PIN.",loginBtn:"Ngena",signupBtn:"Bhalisa - Dala I-akhawunti",authNote:"Ngemva kokubhalisa, hlola i-imeyili yakho.",animals:"Iifuyo",listings:"Uhlu",logout:"Phuma",welcome:"Siyakwamukela ku-HerdTrack",welcomeText:"Landela iifuyo zakho, thengisa kubathengi abaqinisekisiwe.",sellBtn:"Thengisa / Faka Uhlu - R50",proBtn:"Iya ku-PRO - R99 / ngenyanga",myAnimals:"Iifuyo Zami",addAnimal:"Engeza Ifuyo",sellTitle:"Thengisa / Faka Ifuyo - R50",sellNote:"Umsebenzisi WAMAHHALA: Khokha R50 ngohlu.",listBtn:"Faka Uhlu - Khokha R50",market:"Imakethe"}
+};
+function setLang(c){const d=T[c]||T.en; document.getElementById('t_subtitle').innerText=d.subtitle; document.getElementById('t_loginTitle').innerText=d.loginTitle; document.getElementById('t_loginSub').innerText=d.loginSub; document.getElementById('t_loginBtn').innerText=d.loginBtn; document.getElementById('t_signupBtn').innerText=d.signupBtn; document.getElementById('t_authNote').innerText=d.authNote; document.getElementById('t_animals').innerText=d.animals; document.getElementById('t_listings').innerText=d.listings; document.getElementById('t_logout').innerText=d.logout; document.getElementById('t_welcome').innerText=d.welcome; document.getElementById('t_welcomeText').innerText=d.welcomeText; document.getElementById('t_sellBtn').innerText=d.sellBtn; document.getElementById('t_proBtn').innerText=d.proBtn; document.getElementById('t_myAnimals').innerText=d.myAnimals; document.getElementById('t_addAnimal').innerText=d.addAnimal; document.getElementById('t_sellTitle').innerText=d.sellTitle; document.getElementById('t_sellNote').innerText=d.sellNote; document.getElementById('t_listBtn').innerText=d.listBtn; document.getElementById('t_market').innerText=d.market; document.querySelectorAll('.langs button').forEach(b=>b.classList.remove('active')); document.getElementById('b-'+c).classList.add('active');}
+async function doSignup(){const e=document.getElementById('email').value,p=document.getElementById('password').value; const {error}=await supabase.auth.signUp({email:e,password:p}); document.getElementById('authMsg').innerHTML=error?'<span class="error">'+error.message+'</span>':'<span class="success">Check your email to verify, then Login.</span>'}
+async function doLogin(){const e=document.getElementById('email').value,p=document.getElementById('password').value; const {data,error}=await supabase.auth.signInWithPassword({email:e,password:p}); if(error){document.getElementById('authMsg').innerHTML='<span class="error">'+error.message+'</span>';return} currentUser=data.user; await loadProfile(); showApp();}
+async function loadProfile(){const {data}=await supabase.from('profiles').select('*').eq('id',currentUser.id).single(); if(data) currentPlan=data.plan||'FREE'; document.getElementById('planBadge').innerText=currentPlan+' Plan'; document.getElementById('userInfo').innerText='Logged in as: '+currentUser.email+' (Verified)';}
+function showApp(){document.getElementById('authBox').classList.add('hidden'); document.getElementById('appBox').classList.remove('hidden'); document.getElementById('bottomNav').classList.remove('hidden'); showPage('home'); loadData();}
+function showPage(p){['home','animals','sell','market'].forEach(x=>document.getElementById('page-'+x).classList.add('hidden')); document.getElementById('page-'+p).classList.remove('hidden');}
+async function doLogout(){await supabase.auth.signOut(); location.reload();}
+function goPro(){alert('PRO - R99/month: Contact admin to activate PRO.');}
+async function addAnimal(){if(!currentUser) return alert('Please Login first. No bypass allowed.'); const {error}=await supabase.from('animals').insert({owner_id:currentUser.id,tag:document.getElementById('animalTag').value,type:document.getElementById('animalType').value,breed:document.getElementById('animalBreed').value}); if(error) alert(error.message); else loadData();}
+async function createListing(){if(!currentUser) return alert('Please Login first. No bypass allowed.'); if(currentPlan!=='PRO'){ if(!confirm('FREE user: Pay R50 for this listing?')) return; } const {error}=await supabase.from('listings').insert({owner_id:currentUser.id,title:document.getElementById('sellTitle').value,price:parseFloat(document.getElementById('sellPrice').value),description:document.getElementById('sellDesc').value}); if(error) alert(error.message); else {alert('Listing created!'); loadData();}}
+async function loadData(){const {data:a}=await supabase.from('animals').select('*').eq('owner_id',currentUser.id); document.getElementById('animalCount').innerText=a?a.length:0; document.getElementById('animalList').innerHTML=(a||[]).map(x=>'<div class="card">'+x.tag+' - '+x.type+' - '+(x.breed||'')+'</div>').join(''); const {data:l}=await supabase.from('listings').select('*').eq('owner_id',currentUser.id); document.getElementById('listingCount').innerText=l?l.length:0; document.getElementById('myListings').innerHTML=(l||[]).map(x=>'<div class="card"><b>'+x.title+'</b> - R'+x.price+'</div>').join(''); const {data:m}=await supabase.from('listings').select('*').order('created_at',{ascending:false}).limit(20); document.getElementById('marketList').innerHTML=(m||[]).map(x=>'<div class="card"><b>'+x.title+'</b> - R'+x.price+'<br>'+(x.description||'')+'</div>').join('')||'No listings yet.'}
+supabase.auth.onAuthStateChange(async(_e,s)=>{if(s?.user){currentUser=s.user; await loadProfile(); showApp();}});
+</script>
+</body>
+</html>
