@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HerdTrack - Busa Software - Index4</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f3efe6;padding-bottom:90px}
+header{background:#1a5d2e;color:#fff;padding:14px;text-align:center;position:sticky;top:0}
+header h1{margin:0}
+.lang button{background:#fff;color:#1a5d2e;border:0;padding:7px 11px;border-radius:20px;margin:2px;font-weight:bold}
+.screen{display:none;padding:14px}
+.screen.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;margin:10px 0 4px;font-weight:bold}
+input,select{width:100%;padding:12px;border:1.5px solid #ccc;border-radius:10px;font-size:16px}
+.bigbtn{display:block;width:100%;padding:16px;margin:8px 0;border:0;border-radius:14px;font-size:18px;font-weight:bold}
+.green{background:#1a5d2e;color:#fff}
+.yellow{background:#ffb703;color:#222}
+.brown{background:#6b4423;color:#fff}
+.red{background:#c1121f;color:#fff}
+.blue{background:#1d3557;color:#fff}
+.grey{background:#ddd;color:#222}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.guide{border:2px solid #ddd;border-radius:12px;padding:8px;text-align:center;background:#fff8e7}
+.guide svg{width:100%;height:110px;background:#fff;border-radius:8px;border:1px solid #eee}
+.animal{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.small{font-size:13px;color:#555}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
+.nav button{flex:1;padding:12px 2px;border:0;background:#fff;font-weight:bold}
+.popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.popupBox{background:#fff;border-radius:16px;padding:18px;max-height:85vh;overflow:auto;width:100%;max-width:480px}
+.live{color:#1a5d2e;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="popia" class="popup"><div class="popupBox"><h2>🔒 POPIA - Your Privacy</h2><p><b>HerdTrack by Busa Software Technologies</b> respects POPIA.</p><p><b>What we collect:</b> Name, Phone, Animal Tag, Breed, Camp, Colour, Vaccination, Listing info.</p><p><b>Why:</b> To track YOUR herd and show YOUR listings to ALL buyers.</p><p><b>We DO NOT sell your data.</b> Your listing (Tag, Breed, Price) is PUBLIC so buyers can see it.</p><p><b>Your rights:</b> Delete your data anytime.</p><label><input type="checkbox" id="popiaCheck" style="width:auto"> I agree to POPIA - I understand my listing will be visible to all users</label><button class="bigbtn green" onclick="acceptPopia()">I Agree - Continue</button></div></div>
+<header><h1>🐄 HerdTrack</h1><p>Busa Software Technologies • North-West • <span class="live">● LIVE - Supabase Connected</span></p><div class="lang"><button onclick="setLang('en')">English</button><button onclick="setLang('tn')">Setswana</button><button onclick="setLang('zu')">isiZulu</button><button onclick="setLang('st')">Sesotho</button><button onclick="setLang('af')">Afrikaans</button></div></header>
+<div id="login" class="screen active"><div class="card" style="text-align:center"><h2>🔐 Secure Login</h2><div style="font-size:60px">👆</div><p id="bioStatus" class="small">Biometric check...</p><button class="bigbtn green" onclick="bioLogin()">👆 Login with Fingerprint / Face ID</button><button class="bigbtn blue" onclick="pinLogin()">🔢 Login with PIN</button><label>Your Name</label><input id="userName" placeholder="e.g. Shane"><label>Your Phone</label><input id="userPhone" placeholder="072..."><button class="bigbtn yellow" onclick="saveProfile()">Save My Profile & Continue</button><p class="small">Biometric data NEVER leaves your phone.</p></div></div>
+<div id="home" class="screen"><div class="card"><h2 id="welcome">Welcome, Farmer 👋</h2><p>Track • Sell • Get Alerts • POPIA Protected</p><p>Animals (This Phone): <b id="count">0</b> | For Sale (ALL Users): <b id="saleCount">0</b> <span class="live">● LIVE</span></p><p id="profileShow" class="small"></p><p id="supaStatus" class="small">Connecting to Supabase...</p></div><div class="grid"><button class="bigbtn green" onclick="go('animals')">🐄 My Animals</button><button class="bigbtn blue" onclick="go('treatment')">💉 Treatment</button><button class="bigbtn yellow" onclick="go('sell')">💰 Sell / List - R50</button><button class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button><button class="bigbtn green" onclick="go('preg')">🤰 Pregnancy</button><button class="bigbtn red" onclick="go('missing')">🚨 Report Missing</button></div><div class="card"><h2>🔔 My Alerts</h2><p>• Cow Tag 123 - Vaccination due in 7 days</p><p>• Goat Tag 45 - Due to give birth in 30 days</p></div><div class="card"><b>Pro R99/month</b><br><button class="bigbtn yellow" onclick="alert('Pro coming soon - Peach Payments')">Upgrade to Pro - R99</button></div><div class="card"><h2>🔒 Privacy - POPIA</h2><button class="bigbtn grey" onclick="showPopiaAgain()">View Privacy Policy</button><button class="bigbtn red" onclick="deleteMyData()">🗑️ Delete My Data</button><button class="bigbtn grey" onclick="lockApp()">🔒 Lock App</button></div></div>
+<div id="animals" class="screen"><div class="card"><h2>Register Animal</h2><label>Ear Tag No</label><input id="tag" placeholder="1234"><label>Animal Name</label><input id="name" placeholder="Lerato"><label>Animal Type</label><select id="type"><option>Cattle</option><option>Goat</option><option>Sheep</option><option>Pig</option></select><label>Breed</label><select id="breed"><option>Bonsmara</option><option>Nguni</option><option>Boer Goat</option><option>Dorper</option><option>Large White Pig</option><option>Other</option></select><label>Sex</label><select id="sex"><option>Cow</option><option>Bull</option><option>Heifer</option><option>Doe</option><option>Buck</option><option>Ewe</option><option>Ram</option><option>Sow</option><option>Boar</option></select><label>Camp</label><input id="camp" placeholder="Camp 2"><label>Colour</label><input id="colour" placeholder="Brown"><label>Status</label><select id="status"><option>In Kraal</option><option>Missing</option><option>For Sale</option><option>Sold</option></select><label>Age (from Teeth Guide)</label><input id="ageResult" placeholder="Tap Check Age" readonly><button class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button><button class="bigbtn green" onclick="go('preg')">🤰 Pregnancy Status</button><button class="bigbtn green" onclick="saveAnimal()">✅ Save Animal (Supabase + Phone)</button></div><div id="list"></div></div>
+<div id="teeth" class="screen"><div class="card"><h2>🦷 Check Age by Teeth - VISIBLE Drawn Guide</h2><p><b>HOW TO CHECK:</b> Open lower jaw. Look at FRONT teeth on LOWER jaw only.</p><p><b>Cattle / Goat / Sheep:</b> TOP = Hard Dental Pad, NO teeth. Do NOT count top.</p><p><b>Pig:</b> Has TOP + BOTTOM teeth + Tusks.</p><p style="background:#fff3cd;padding:10px;border-radius:8px"><b>White teeth = Permanent (count these). Grey small = Baby / Milk teeth. Gap / Worn = Old.</b></p></div>
+<div class="card"><h2>🐄 CATTLE - Lower Jaw Only</h2><div class="grid">
+<div class="guide" onclick="pickAge('Cattle - 2 Teeth - About 1-2 years')"><svg viewBox="0 0 200 110"><rect x="10" y="5" width="180" height="28" rx="10" fill="#e8c9a0"/><text x="100" y="24" text-anchor="middle" font-size="11" font-weight="bold">TOP - DENTAL PAD - NO TEETH</text><rect x="10" y="45" width="180" height="55" rx="10" fill="#f5d6b0"/><rect x="75" y="55" width="22" height="32" rx="4" fill="#fff" stroke="#333"/><rect x="103" y="55" width="22" height="32" rx="4" fill="#fff" stroke="#333"/><text x="100" y="102" text-anchor="middle" font-size="9">2 BIG WHITE = PERMANENT</text></svg><p><b>CATTLE 2 Teeth</b><br>1-2 Years<br>2 big white in middle</p></div>
+<div class="guide" onclick="pickAge('Cattle - 4 Teeth - About 2-3 years')"><svg viewBox="0 0 200 110"><rect x="10" y="5" width="180" height="28" rx="10" fill="#e8c9a0"/><text x="100" y="24" text-anchor="middle" font-size="11" font-weight="bold">TOP - DENTAL PAD</text><rect x="10" y="45" width="180" height="55" rx="10" fill="#f5d6b0"/><rect x="52" y="55" width="22" height="32" rx="4" fill="#fff" stroke="#333"/><rect x="76" y="55" width="22" height="32" rx="4" fill="#fff" stroke="#333"/><rect x="102" y="55" width="22" height="32" rx="4" fill="#fff" stroke="#333"/><rect x="126" y="55" width="22" height="32" rx="4" fill="#fff" stroke="#333"/></svg><p><b>CATTLE 4 Teeth</b><br>2-3 Years<br>4 big white in a row</p></div>
+<div class="guide" onclick="pickAge('Cattle - Full Mouth 8 Teeth - 4-5 years')"><svg viewBox="0 0 200 110"><rect x="10" y="5" width="180" height="28" rx="10" fill="#e8c9a0"/><text x="100" y="24" text-anchor="middle" font-size="11" font-weight="bold">TOP - DENTAL PAD</text><rect x="10" y="45" width="180" height="55" rx="10" fill="#f5d6
