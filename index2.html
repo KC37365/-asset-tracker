@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HerdTrack - Busa Software Technologies</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f3efe6;color:#222;padding-bottom:80px}
+header{background:#1a5d2e;color:#fff;padding:14px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:22px}
+header p{margin:2px 0 0;font-size:12px;opacity:.9}
+.lang{margin-top:8px}
+.lang button{background:#fff;color:#1a5d2e;border:0;padding:6px 10px;border-radius:20px;margin:2px;font-weight:bold;cursor:pointer}
+.lang button.active{background:#ffb703}
+.screen{display:none;padding:14px}
+.screen.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+h2{margin:0 0 8px;font-size:18px}
+label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}
+input,select{width:100%;padding:12px;border:1.5px solid #ccc;border-radius:10px;font-size:16px}
+.bigbtn{display:block;width:100%;padding:16px;margin:8px 0;border:0;border-radius:14px;font-size:18px;font-weight:bold;cursor:pointer}
+.green{background:#1a5d2e;color:#fff}
+.yellow{background:#ffb703;color:#222}
+.brown{background:#6b4423;color:#fff}
+.red{background:#c1121f;color:#fff}
+.blue{background:#1d3557;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.guide{border:2px solid #ddd;border-radius:12px;padding:8px;text-align:center;cursor:pointer;background:#fff8e7}
+.guide img{width:100%;border-radius:8px}
+.guide p{font-size:12px;margin:6px 0 0}
+.animal{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.animal b{font-size:16px}
+.small{font-size:13px;color:#555}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd;z-index:20}
+.nav button{flex:1;padding:12px 2px;border:0;background:#fff;font-weight:bold;font-size:13px}
+.nav button.active{color:#1a5d2e;border-top:3px solid #1a5d2e}
+.badge{background:#c1121f;color:#fff;border-radius:50%;padding:2px 7px;font-size:12px}
+.price{background:#e8f5e9;padding:10px;border-radius:10px;margin:8px 0}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🐄 HerdTrack</h1>
+<p>Busa Software Technologies • North-West</p>
+<div class="lang">
+<button onclick="setLang('en')" class="active" id="l-en">English</button>
+<button onclick="setLang('tn')" id="l-tn">Setswana</button>
+<button onclick="setLang('zu')" id="l-zu">isiZulu</button>
+<button onclick="setLang('st')" id="l-st">Sesotho</button>
+<button onclick="setLang('af')" id="l-af">Afrikaans</button>
+</div>
+</header>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+<div class="card"><h2 id="t-welcome">Welcome, Farmer 👋</h2><p class="small" id="t-sub">Track • Sell • Get Alerts - All in one place</p>
+<p>🐄 Animals: <b id="count">0</b> | 🔔 Alerts: <b>3</b> | 💰 For Sale: <b id="saleCount">0</b></p>
+</div>
+<div class="grid">
+<button class="bigbtn green" onclick="show('animals')">🐄 My Animals</button>
+<button class="bigbtn blue" onclick="show('treatment')">💉 Treatment</button>
+<button class="bigbtn yellow" onclick="show('sell')">💰 Sell / List - R50</button>
+<button class="bigbtn brown" onclick="show('teeth')">🦷 Check Age by Teeth</button>
+<button class="bigbtn green" onclick="show('preg')">🤰 Pregnancy</button>
+<button class="bigbtn red" onclick="show('missing')">🚨 Report Missing</button>
+</div>
+<div class="card"><h2>🔔 My Alerts</h2>
+<p>• Cow Tag 123 - Vaccination due in 7 days</p>
+<p>• Goat Tag 45 - Due to give birth in 30 days</p>
+<p>• 1 Animal Missing - Bonsmara Tag 78</p>
+</div>
+<div class="card price"><b>Pro R99/month</b> - 100 animals + 1 FREE listing + Auto Alerts<br>
+<button class="bigbtn yellow" onclick="alert('Pro coming soon - Peach Payments will activate you')">Upgrade to Pro - R99</button></div>
+</div>
+
+<!-- ANIMALS / REGISTER -->
+<div id="animals" class="screen">
+<div class="card"><h2>Register Animal</h2>
+<label>Ear Tag No</label><input id="tag" placeholder="e.g. 1234">
+<label>Animal Name</label><input id="name" placeholder="e.g. Lerato">
+<label>Animal Type</label><select id="type"><option>Cattle</option><option>Goat</option><option>Sheep</option><option>Pig</option></select>
+<label>Breed</label><select id="breed"><option>Bonsmara</option><option>Nguni</option><option>Boer Goat</option><option>Dorper</option><option>Large White Pig</option><option>Other</option></select>
+<label>Sex</label><select id="sex"><option>Cow</option><option>Bull</option><option>Heifer</option><option>Goat - Doe</option><option>Goat - Buck</option><option>Ewe</option><option>Ram</option><option>Sow</option><option>Boar</option></select>
+<label>Camp</label><input id="camp" placeholder="e.g. Camp 2">
+<label>Colour</label><input id="colour" placeholder="e.g. Brown">
+<label>Owner Phone</label><input id="phone" placeholder="072...">
+<label>Last Vaccination</label><input type="date" id="vacc">
+<label>Status</label><select id="status"><option>In Kraal</option><option>Missing</option><option>For Sale</option><option>Sold</option></select>
+<label>Age (from Teeth Guide)</label><input id="ageResult" placeholder="Tap Check Age below" readonly>
+<button class="bigbtn brown" onclick="show('teeth')">🦷 Check Age by Teeth</button>
+<button class="bigbtn green" onclick="show('preg')">🤰 Pregnancy Status</button>
+<button class="bigbtn green" onclick="saveAnimal()">✅ Save Animal</button>
+</div>
+<div id="list"></div>
+</div>
+
+<!-- TEETH + AGE GUIDE -->
+<div id="teeth" class="screen">
+<div class="card"><h2>🦷 Check Age by Teeth</h2>
+<p class="small"><b>IMPORTANT:</b> Cattle, Goats & Sheep have NO upper front teeth. Only a hard dental pad on top. Count teeth on LOWER jaw ONLY. Pigs have upper + lower teeth.</p>
+<p><b>Choose Animal:</b></p>
+<div class="grid">
+<button class="bigbtn green" onclick="showGuide('cattle')">🐄 Cattle</button>
+<button class="bigbtn yellow" onclick="showGuide('goat')">🐐 Goat & Sheep</button>
+<button class="bigbtn brown" onclick="showGuide('pig')">🐖 Pig</button>
+</div>
+<button class="bigbtn blue" onclick="alert('Scanner coming soon - Use Picture Guide below for now')">📸 Use Scanner (AI)</button>
+</div>
+
+<div class="card"><h2>📖 Picture Guide - Tap to Compare</h2>
+<div class="grid">
+<div class="guide" onclick="pickAge('Cattle - 2 Teeth - About 1-2 years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+2+Teeth"><p><b>CATTLE</b><br>2 Teeth = 1-2 Years<br>Lower Only - Top is Dental Pad</p></div>
+<div class="guide" onclick="pickAge('Cattle - 4 Teeth - About 2-3 years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+4+Teeth"><p><b>CATTLE</b><br>4 Teeth = 2-3 Years</p></div>
+<div class="guide" onclick="pickAge('Cattle - Full Mouth 8 Teeth - 4-5 years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+8+Teeth"><p><b>CATTLE</b><br>Full Mouth 8 Teeth = 4-5 Years</p></div>
+<div class="guide" onclick="pickAge('Cattle - Worn / Broken Mouth - Old 6+ years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+Worn"><p><b>CATTLE</b><br>Worn / Gapped = Old 6+ Years</p></div>
+<div class="guide" onclick="pickAge('Goat/Sheep - 2 Teeth - 1 Year')"><img src="https://via.placeholder.com/300x180?text=GOAT+2+Teeth"><p><b>GOAT & SHEEP</b><br>2 Teeth = 1 Year<br>NO Upper Teeth - Dental Pad Only</p></div>
+<div class="guide" onclick="pickAge('Goat/Sheep - Full Mouth 8 Teeth - 4 Years')"><img src="https://via.placeholder.com/300x180?text=GOAT+8+Teeth"><p><b>GOAT & SHEEP</b><br>Full Mouth = 4 Years</p></div>
+<div class="guide" onclick="pickAge('Goat/Sheep - Broken Mouth - Old')"><img src="https://via.placeholder.com/300x180?text=GOAT+Old"><p><b>GOAT & SHEEP</b><br>Broken / Missing = Old</p></div>
+<div class="guide" onclick="pickAge('Pig - Adult Full Mouth')"><img src="https://via.placeholder.com/300x180?text=PIG+Adult"><p><b>PIG</b><br>Has Upper + Lower + Tusks<br>Adult Full Mouth</p></div>
+</div>
+<p class="small">Tip: Don't force mouth open. If animal is stressed, stop. Use 2 people - one holds, one checks. Check from side.</p>
+</div>
+</div>
+
+<!-- PREGNANCY -->
+<div id="preg" class="screen">
+<div class="card"><h2>🤰 Pregnancy Tracker</h2>
+<p class="small">Phone camera CANNOT detect pregnancy. Vet / ultrasound must check. You record result here, app calculates due date.</p>
+<label>Select Animal Tag</label><input id="pregTag" placeholder="Tag No">
+<label>Result from Vet Check</label><select id="
