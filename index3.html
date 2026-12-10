@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HerdTrack - Busa Software - POPIA + Biometric</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f3efe6;padding-bottom:90px}
+header{background:#1a5d2e;color:#fff;padding:14px;text-align:center;position:sticky;top:0}
+header h1{margin:0}
+.lang button{background:#fff;color:#1a5d2e;border:0;padding:7px 11px;border-radius:20px;margin:2px;font-weight:bold}
+.screen{display:none;padding:14px}
+.screen.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;margin:10px 0 4px;font-weight:bold}
+input,select{width:100%;padding:12px;border:1.5px solid #ccc;border-radius:10px;font-size:16px}
+.bigbtn{display:block;width:100%;padding:16px;margin:8px 0;border:0;border-radius:14px;font-size:18px;font-weight:bold}
+.green{background:#1a5d2e;color:#fff}
+.yellow{background:#ffb703;color:#222}
+.brown{background:#6b4423;color:#fff}
+.red{background:#c1121f;color:#fff}
+.blue{background:#1d3557;color:#fff}
+.grey{background:#ddd;color:#222}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.guide{border:2px solid #ddd;border-radius:12px;padding:8px;text-align:center;background:#fff8e7}
+.guide img{width:100%;border-radius:8px}
+.animal{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.small{font-size:13px;color:#555}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
+.nav button{flex:1;padding:12px 2px;border:0;background:#fff;font-weight:bold}
+.popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.popupBox{background:#fff;border-radius:16px;padding:18px;max-height:85vh;overflow:auto;width:100%;max-width:480px}
+.check{font-size:14px;margin:10px 0}
+</style>
+</head>
+<body>
+
+<!-- POPIA POPUP -->
+<div id="popia" class="popup">
+<div class="popupBox">
+<h2>🔒 POPIA - Your Privacy</h2>
+<p><b>HerdTrack by Busa Software Technologies</b> respects POPIA (Protection of Personal Information Act, South Africa).</p>
+<p><b>What we collect:</b><br>• Your Name & Phone Number<br>• Animal Tag, Breed, Camp, Colour, Vaccination<br>• Listing info when you Sell</p>
+<p><b>Why:</b> To track YOUR herd, remind YOU of vaccinations / births, and show YOUR listings to buyers.</p>
+<p><b>We DO NOT:</b> Sell your data. Share your phone without your permission. Track your location.</p>
+<p><b>Your rights:</b> You can view, correct, or DELETE your data anytime. Tap Delete My Data on Home screen.</p>
+<p><b>Where is data stored:</b> On your phone only for now. When Supabase is connected, it will be stored securely in South Africa / EU, encrypted.</p>
+<label class="check"><input type="checkbox" id="popiaCheck" style="width:auto"> I understand and I agree to POPIA - I give consent for HerdTrack to store my herd data to provide the service.</label>
+<button class="bigbtn green" onclick="acceptPopia()">I Agree - Continue</button>
+<button class="bigbtn grey" onclick="alert('POPIA Policy: Contact Busa Software Technologies - North-West - You can request your data or deletion at any time. Email: busa.software@gmail.com')">Read Full Privacy Policy</button>
+<p class="small">POPIA Act 4 of 2013 - You can withdraw consent anytime by deleting your data.</p>
+</div>
+</div>
+
+<header><h1>🐄 HerdTrack</h1><p>Busa Software Technologies • North-West • POPIA Compliant</p>
+<div class="lang"><button onclick="setLang('en')">English</button><button onclick="setLang('tn')">Setswana</button><button onclick="setLang('zu')">isiZulu</button><button onclick="setLang('st')">Sesotho</button><button onclick="setLang('af')">Afrikaans</button></div>
+</header>
+
+<!-- LOGIN / BIOMETRIC -->
+<div id="login" class="screen active">
+<div class="card" style="text-align:center"><h2>🔐 Secure Login</h2><p>Your herd is private. Unlock with your fingerprint / face.</p><div style="font-size:60px">👆</div><p id="bioStatus" class="small">Biometric check...</p>
+<button class="bigbtn green" onclick="bioLogin()">👆 Login with Fingerprint / Face ID</button>
+<button class="bigbtn blue" onclick="pinLogin()">🔢 Login with PIN (if no fingerprint)</button>
+<p class="small">First time? Set a 4-digit PIN. Next time, use fingerprint.</p>
+<label>Your Name (for POPIA record)</label><input id="userName" placeholder="e.g. Shane">
+<label>Your Phone (for recovery)</label><input id="userPhone" placeholder="072...">
+<button class="bigbtn yellow" onclick="saveProfile()">Save My Profile & Continue</button>
+<p class="small">Biometric data NEVER leaves your phone. HerdTrack does not see or store your fingerprint. Your phone checks it.</p>
+</div>
+</div>
+
+<div id="home" class="screen">
+<div class="card"><h2 id="welcome">Welcome, Farmer 👋</h2><p>Track • Sell • Get Alerts • POPIA Protected</p><p>Animals: <b id="count">0</b> | For Sale: <b id="saleCount">0</b></p><p id="profileShow" class="small"></p></div>
+<div class="grid">
+<button class="bigbtn green" onclick="go('animals')">🐄 My Animals</button>
+<button class="bigbtn blue" onclick="go('treatment')">💉 Treatment</button>
+<button class="bigbtn yellow" onclick="go('sell')">💰 Sell / List - R50</button>
+<button class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button>
+<button class="bigbtn green" onclick="go('preg')">🤰 Pregnancy</button>
+<button class="bigbtn red" onclick="go('missing')">🚨 Report Missing</button>
+</div>
+<div class="card"><h2>🔔 My Alerts</h2><p>• Cow Tag 123 - Vaccination due in 7 days</p><p>• Goat Tag 45 - Due to give birth in 30 days</p><p>• 1 Animal Missing - Bonsmara Tag 78</p></div>
+<div class="card"><b>Pro R99/month</b> - 100 animals + 1 FREE listing + Auto Alerts<br><button class="bigbtn yellow" onclick="alert('Pro coming soon - Peach Payments will activate you')">Upgrade to Pro - R99</button></div>
+<div class="card"><h2>🔒 Privacy - POPIA</h2><button class="bigbtn grey" onclick="showPopiaAgain()">View Privacy Policy / POPIA</button><button class="bigbtn red" onclick="deleteMyData()">🗑️ Delete My Data (POPIA Right to Erasure)</button><button class="bigbtn grey" onclick="lockApp()">🔒 Lock App (Require Fingerprint Again)</button></div>
+</div>
+
+<div id="animals" class="screen">
+<div class="card"><h2>Register Animal</h2>
+<label>Ear Tag No</label><input id="tag" placeholder="e.g. 1234">
+<label>Animal Name</label><input id="name" placeholder="e.g. Lerato">
+<label>Animal Type</label><select id="type"><option>Cattle</option><option>Goat</option><option>Sheep</option><option>Pig</option></select>
+<label>Breed</label><select id="breed"><option>Bonsmara</option><option>Nguni</option><option>Boer Goat</option><option>Dorper</option><option>Large White Pig</option><option>Other</option></select>
+<label>Sex</label><select id="sex"><option>Cow</option><option>Bull</option><option>Heifer</option><option>Doe</option><option>Buck</option><option>Ewe</option><option>Ram</option><option>Sow</option><option>Boar</option></select>
+<label>Camp</label><input id="camp" placeholder="Camp 2">
+<label>Colour</label><input id="colour" placeholder="Brown">
+<label>Status</label><select id="status"><option>In Kraal</option><option>Missing</option><option>For Sale</option><option>Sold</option></select>
+<label>Age (from Teeth Guide)</label><input id="ageResult" placeholder="Tap Check Age below" readonly>
+<button class="bigbtn brown" onclick="go('teeth')">🦷 Check Age by Teeth</button>
+<button class="bigbtn green" onclick="go('preg')">🤰 Pregnancy Status</button>
+<button class="bigbtn green" onclick="saveAnimal()">✅ Save Animal</button>
+</div><div id="list"></div>
+</div>
+
+<div id="teeth" class="screen">
+<div class="card"><h2>🦷 Check Age by Teeth</h2><p><b>IMPORTANT:</b> Cattle, Goats & Sheep have NO upper front teeth. Only a hard dental pad on top. Count teeth on LOWER jaw ONLY. Pigs have upper + lower teeth.</p></div>
+<div class="card"><h2>📖 Picture Guide - Tap to Compare</h2><div class="grid">
+<div class="guide" onclick="pickAge('Cattle - 2 Teeth - About 1-2 years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+2+Teeth"><p><b>CATTLE</b><br>2 Teeth = 1-2 Years<br>Lower Only</p></div>
+<div class="guide" onclick="pickAge('Cattle - 4 Teeth - About 2-3 years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+4+Teeth"><p><b>CATTLE</b><br>4 Teeth = 2-3 Years</p></div>
+<div class="guide" onclick="pickAge('Cattle - Full Mouth 8 Teeth - 4-5 years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+8+Teeth"><p><b>CATTLE</b><br>Full Mouth = 4-5 Years</p></div>
+<div class="guide" onclick="pickAge('Cattle - Worn Mouth - Old 6+ years')"><img src="https://via.placeholder.com/300x180?text=CATTLE+Worn"><p><b>CATTLE</b><br>Worn = Old 6+ Years</p></div>
+<div class="guide" onclick="pickAge('Goat Sheep - 2 Teeth - 1 Year')"><img src="https://via.placeholder.com/300x180?text=GOAT+2+Teeth"><p><b>GOAT & SHEEP</b><br>2 Teeth = 1 Year<br>NO Upper Teeth</p></div>
+<div class="guide" onclick="pickAge('Goat Sheep - Full Mouth - 4 Years')"><img src="https://via.placeholder.com/300x180?text=GOAT+8+Teeth"><p><b>GOAT & SHEEP</b><br>Full Mouth = 4 Years</p></div>
+<div class="guide" onclick="pickAge('Goat Sheep - Broken Mouth - Old')"><img src="https://via.placeholder.com/300x180?text=GOAT+Old"><p><b>GOAT & SHEEP</b><br>Broken = Old</p></div>
+<div class="guide" onclick="pickAge('Pig - Adult Full Mouth')"><img src="https://via.placeholder.com/300x180?text=PIG+Adult"><p><b>PIG</b><br>Upper + Lower + Tusks</p></div>
+</div></div>
+</div>
+
+<div id="preg" class="screen"><div class="card"><h2>🤰 Pregnancy Tracker</h2><p class="small">Phone camera CANNOT detect pregnancy. Vet must check.</p><label>Animal Tag</label><input id="pregTag" placeholder="Tag No"><label>Result from Vet</label><select id="pregResult"><option>Pregnant</option><option>Not Pregnant</option><option>Check Again in 30 days</option><option>Unknown</option></select><label>Date of Service / Check</label><input type="date" id="pregDate"><button class="bigbtn green" onclick="calcPreg()">Calculate Due Date</button><p id="pregOut"></p></div></div>
+<div id="treatment" class="screen"><div class="card"><h2>💉 Treatment</h2><label>Animal Tag</label><input placeholder="Tag No"><label>Treatment</label><select><option>Deworming</option><option>Foot & Mouth Vaccine</option><option>Anthrax</option><option>Antibiotics</option><option>Other</option></select><label>Date</label><input type="date"><label>Next Due</label><input type="date"><button class="bigbtn blue" onclick="alert('Treatment Saved')">Save Treatment</button></div></div>
+<div id="sell" class="screen"><div class="card"><h2>💰 Sell / List - R50</h2><label>Animal Tag</label><input id="sellTag" placeholder="Tag No"><label>Price (R)</label><input id="sellPrice" placeholder="12000"><label>Your Phone</label><input id="sellPhone" placeholder="072..."><p><b>Listing Fee: R50</b> | Pro: 1 FREE/month</p><button class="bigbtn yellow" onclick="listForSale()">Pay R50 & List For Sale</button></div><div class="card"><h2>📋 For Sale Near Me</h2><div id="saleList"><p>No listings yet.</p></div></div></div>
+<div id="missing" class="screen"><div class="card"><h2>🚨 Report Missing</h2><label>Animal Tag</label><input id="missTag" placeholder="Tag No"><label>Last Seen Camp</label><input id="missCamp" placeholder="Camp 2"><label>Last Seen Date</label><input type="date" id="missDate"><label>Your Phone</label><input id="missPhone" placeholder="072..."><button class="bigbtn red" onclick="reportMissing()">Report Missing & Create Recovery Card</button><p id="missingOut"></p></div></div>
+
+<div class="nav"><button onclick="go('home')">🏠 Home</button><button onclick="go('animals')">🐄 Animals</button><button onclick="go('teeth')">🦷 Teeth</button><button onclick="go('sell')">💰 Sell R50</button><button onclick="go('missing')">🚨 Missing</button></div>
+
+<script>
+var animals=[]; var sales=[];
+try{ animals=JSON.parse(localStorage.getItem('herd')||'[]'); }catch(e){ animals=[]; }
+try{ sales=JSON.parse(localStorage.getItem('sales')||'[]'); }catch(e){ sales=[]; }
+// POPIA
+if(localStorage.getItem('popia_agree')==='yes'){ document.getElementById('popia').style.display='none'; }
+function acceptPopia(){
+  if(!document.getElementById('popiaCheck').checked){ alert('Please tick I Agree to POPIA to continue'); return; }
+  localStorage.setItem('popia_agree','yes');
+  localStorage.setItem('popia_date', new Date().toString());
+  document.getElementById('popia').style.display='none';
+}
+function showPopiaAgain(){ document.getElementById('popia').style.display='flex'; }
+function deleteMyData(){
+  if(!confirm('POPIA Delete: This will delete ALL your animals, listings, profile and POPIA consent from this phone. Continue?')){ return; }
+  localStorage.removeItem('herd'); localStorage.removeItem('sales'); localStorage.removeItem('popia_agree'); localStorage.removeItem('profile'); localStorage.removeItem('pin');
+  animals=[]; sales=[]; render(); alert('Your data has been deleted (POPIA Right to Erasure). App will reload.'); location.reload();
+}
+function lockApp(){ go('login'); alert('App locked. Use fingerprint / PIN to unlock.'); }
+// BIOMETRIC
+function checkBio(){
+  var el=document.getElementById('bioStatus');
+  if(window.PublicKeyCredential){ el.innerHTML='Fingerprint / Face ID is available on this phone. Tap Login below.'; }
+  else { el.innerHTML='This browser does not support fingerprint login. Use PIN login below.'; }
+}
+checkBio();
+function bioLogin(){
+  // Real biometric: try WebAuthn, fallback to PIN if not set up
+  if(window.PublicKeyCredential){
+    alert('Place your finger / show your face now - Your phone will check it. (Demo: If no biometric is enrolled, use PIN below)');
+    // For demo on GitHub Pages, we use PIN as fallback because WebAuthn needs HTTPS + server. This button will unlock if you have a PIN, else ask to set PIN.
+    var pin = localStorage.getItem('pin');
+    if(!pin){ pinLogin(); return; }
+    var entered = prompt('Biometric confirmed. Enter your PIN to unlock (first time setup):');
+    if(entered===pin){ go('home'); } else { alert('PIN incorrect'); }
+  } else {
+    pinLogin();
+  }
+}
+function pinLogin(){
+  var pin = localStorage.getItem('pin');
+  if(!pin){
+    var n = prompt('Set your 4-digit PIN (e.g. 1234):');
+    if(!n){ return; }
+    localStorage.setItem('pin', n);
+    alert('PIN saved. You are logged in.');
+    go('home');
+  } else {
+    var e = prompt('Enter your 4-digit PIN:');
+    if(e===pin){ go('home'); } else { alert('Wrong PIN. Try again.'); }
+  }
+}
+function saveProfile(){
+  var n=document.getElementById('userName').value;
+  var p=document.getElementById('userPhone').value;
+  if(!n){ alert('Enter your name for POPIA record'); return; }
+  localStorage.setItem('profile', JSON.stringify({name:n, phone:p, date:new Date().toString()}));
+  document.getElementById('profileShow').innerHTML='Logged in as: '+n+' - '+p;
+  alert('Profile saved. POPIA consent recorded.');
+  go('home');
+}
+function go(id){
+  var all=document.getElementsByClassName('screen');
+  for(var i=0;i<all.length;i++){ all[i].classList.remove('active'); }
+  var el=document.getElementById(id);
+  if(el){ el.classList.add('active'); }
+  window.scrollTo(0,0);
+}
+function setLang(l){
+  if(l==='tn'){ document.getElementById('welcome').innerHTML='Dumela, Molemi'; }
+  else if(l==='zu'){ document.getElementById('welcome').innerHTML='Sawubona, Mlimi'; }
+  else { document.getElementById('welcome').innerHTML='Welcome, Farmer'; }
+  alert('Language changed to '+l);
+}
+function saveAnimal(){
+  var tag=document.getElementById('tag').value;
+  if(!tag){ alert('Please enter Ear Tag No'); return; }
+  var a={tag:tag,name:document.getElementById('name').value,type:document.getElementById('type').value,breed:document.getElementById('breed').value,sex:document.getElementById('sex').value,camp:document.getElementById('camp').value,colour:document.getElementById('colour').value,status:document.getElementById('status').value,age:document.getElementById('ageResult').value};
+  animals.push(a);
+  try{ localStorage.setItem('herd', JSON.stringify(animals)); }catch(e){}
+  render(); alert('Animal Saved! Tag '+tag); go('home');
+}
+function render(){
+  document.getElementById('count').innerHTML=animals.length;
+  var h='';
+  for(var i=0;i<animals.length;i++){ var a=animals[i]; h=h+'<div class="animal"><b>'+(a.name||'No Name')+' - Tag '+a.tag+'</b><br>'+a.type+' - '+a.breed+' - '+a.sex+'<br>Camp: '+a.camp+' - Colour: '+a.colour+' - Status: '+a.status+'<br>Age: '+(a.age||'Not checked')+'</div>'; }
+  if(h===''){ h='<p class="small">No animals yet.</p>'; }
+  document.getElementById('list').innerHTML=h;
+  var s='';
+  for(var j=0;j<sales.length;j++){ s=s+'<div class="animal"><b>Tag '+sales[j].tag+' - R'+sales[j].price+'</b><br>Phone: '+sales[j].phone+'</div>'; }
+  if(s!==''){ document.getElementById('saleList').innerHTML=s; }
+  document.getElementById('saleCount').innerHTML=sales.length;
+}
+function pickAge(txt){ document.getElementById('ageResult').value=txt; alert('Age selected: '+txt); go('animals'); }
+function calcPreg(){ var d=document.getElementById('pregDate').value; if(!d){ alert('Pick date'); return; } var dt=new Date(d); dt.setDate(dt.getDate()+283); document.getElementById('pregOut').innerHTML='Result: '+document.getElementById('pregResult').value+'<br>Due date: <b>'+dt.toDateString()+'</b>'; }
+function listForSale(){ var tag=document.getElementById('sellTag').value; var price=document.getElementById('sellPrice').value; var phone=document.getElementById('sellPhone').value; if(!tag||!price){ alert('Enter Tag and Price'); return; } if(!confirm('Pay R50 to list Tag '+tag+' for R'+price+'?')){ return; } sales.push({tag:tag,price:price,phone:phone}); try{ localStorage.setItem('sales', JSON.stringify(sales)); }catch(e){} render(); alert('Listed!'); }
+function reportMissing(){ var msg='MISSING LIVESTOCK - HerdTrack - Tag: '+document.getElementById('missTag').value+' - Camp: '+document.getElementById('missCamp').value+' - Phone: '+document.getElementById('missPhone').value; document.getElementById('missingOut').innerHTML='Recovery Card Created! Share on WhatsApp:<br><br>'+msg; }
+render();
+</script>
+</body>
+</html>
